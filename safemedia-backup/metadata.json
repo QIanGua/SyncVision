@@ -1,0 +1,5 @@
+{
+  "name": "SafeMedia Backup",
+  "description": "A secure, automated tool for backing up camera media to local storage with verification.",
+  "requestFramePermissions": []
+}

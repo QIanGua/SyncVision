@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SafeMedia Backup</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+      :root {
+        --raycast-bg: #151517;
+        --raycast-sub-bg: #19191b;
+        --raycast-border: rgba(255, 255, 255, 0.1);
+        --raycast-red: #FF6363;
+        --raycast-red-glow: rgba(255, 99, 99, 0.3);
+      }
+
+      body {
+        font-family: 'Inter', sans-serif;
+        background-color: var(--raycast-bg);
+        color: #EDEDED;
+        /* Top-down spotlight effect */
+        background-image: 
+          radial-gradient(circle at 50% -20%, rgba(255, 99, 99, 0.15) 0%, transparent 40%),
+          linear-gradient(180deg, rgba(255,255,255,0.03) 0%, transparent 100%);
+        background-attachment: fixed;
+        height: 100vh;
+        overflow: hidden;
+      }
+      
+      /* Custom Scrollbar - Raycast style (minimal) */
+      ::-webkit-scrollbar {
+        width: 6px;
+        height: 6px;
+      }
+      ::-webkit-scrollbar-track {
+        background: transparent; 
+      }
+      ::-webkit-scrollbar-thumb {
+        background: rgba(255, 255, 255, 0.2); 
+        border-radius: 3px;
+      }
+      ::-webkit-scrollbar-thumb:hover {
+        background: rgba(255, 255, 255, 0.3); 
+      }
+
+      /* Utilities */
+      .raycast-card {
+        background: var(--raycast-sub-bg);
+        border: 1px solid var(--raycast-border);
+        box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+      }
+
+      .raycast-input {
+        background: transparent;
+        border: 1px solid transparent;
+        transition: all 0.15s ease-out;
+      }
+      
+      .raycast-input:focus-within {
+        border-color: var(--raycast-red);
+        box-shadow: 0 0 0 1px var(--raycast-red-glow);
+        background: rgba(255,255,255,0.02);
+      }
+
+      .kbd-shortcut {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        background: rgba(255,255,255,0.1);
+        border: 1px solid rgba(255,255,255,0.1);
+        border-radius: 4px;
+        padding: 0px 4px;
+        font-size: 10px;
+        color: #999;
+        min-width: 18px;
+        text-align: center;
+        display: inline-block;
+      }
+
+      /* Animations */
+      @keyframes shimmer {
+        0% { transform: translateX(-100%); }
+        100% { transform: translateX(100%); }
+      }
+      .animate-shimmer {
+        animation: shimmer 2s infinite linear;
+      }
+
+      @keyframes fade-in {
+        from { opacity: 0; transform: scale(0.99); }
+        to { opacity: 1; transform: scale(1); }
+      }
+      .animate-fade-in {
+        animation: fade-in 0.2s ease-out forwards;
+      }
+    </style>
+  <script type="importmap">
+{
+  "imports": {
+    "react/": "https://aistudiocdn.com/react@^19.2.0/",
+    "react": "https://aistudiocdn.com/react@^19.2.0",
+    "react-dom/": "https://aistudiocdn.com/react-dom@^19.2.0/",
+    "recharts": "https://aistudiocdn.com/recharts@^3.4.1",
+    "lucide-react": "https://aistudiocdn.com/lucide-react@^0.554.0"
+  }
+}
+</script>
+<link rel="stylesheet" href="/index.css">
+</head>
+  <body>
+    <div id="root"></div>
+  <script type="module" src="/index.tsx"></script>
+</body>
+</html>

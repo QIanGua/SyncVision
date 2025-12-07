@@ -1,0 +1,10 @@
+[project]
+name = "sony-backup"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.14"
+dependencies = [
+    "monsterui>=1.0.34",
+    "python-fasthtml>=0.12.35",
+]

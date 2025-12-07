@@ -1,0 +1,8 @@
+{
+  "sources": [
+    "/Users/qianlong/Dotfiles/custom_scripts/sony_backup/test_env/mock_sd_card"
+  ],
+  "destinations": [
+    "/Users/qianlong/Dotfiles/custom_scripts/sony_backup/test_env/backup_drive"
+  ]
+}
