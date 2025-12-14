@@ -102,7 +102,7 @@ def get():
         Div(
             Div(
                 Div(NotStr(svg_camera), cls="camera-icon"),
-                Div(H1("SONY MEDIA BACKUP", id="title"), P("Secure Transfer Protocol", id="subtitle"), cls="brand-text"),
+                Div(H1("SONY ALPHA ARCHIVE", id="title"), P("Professional Media Offload", id="subtitle"), cls="brand-text"),
                 cls="brand"
             ),
             Button("中文", cls="lang-btn", id="lang-btn", onclick="toggleLang()"),
