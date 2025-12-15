@@ -5,7 +5,7 @@ Bilingual support (EN/CN)
 
 LANG = {
     "en": {
-        "title": "SONY ALPHA ARCHIVE",
+        "title": "PRO MEDIA ARCHIVE",
         "subtitle": "Professional Media Offload",
         "source": "Source Media",
         "dest": "Backup Drive",
@@ -33,8 +33,8 @@ LANG = {
         "filesPerSec": "files/sec"
     },
     "cn": {
-        "title": "索尼影像归档",
-        "subtitle": "专业媒体导入与备份",
+        "title": "专业影像归档",
+        "subtitle": "安全媒体备份与导入",
         "source": "源存储卡",
         "dest": "备份硬盘",
         "found": "发现",
