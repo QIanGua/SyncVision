@@ -5,6 +5,7 @@
 
 let currentLang = 'cn';
 let pathHistory = { sources: [], destinations: [] };
+let backupComplete = false;  // Flag to track if backup completed normally
 
 // Language data will be injected by the server
 const langData = window.LANG_DATA || {};
@@ -180,12 +181,20 @@ function startBackup() {
     }
     document.getElementById('progress-area').style.display = 'block';
     document.getElementById('completion-summary').style.display = 'none';
-    document.getElementById('log-rows').innerHTML = '';
+    // Reset log status bar
+    const logStatus = document.getElementById('log-status');
+    if (logStatus) {
+        logStatus.textContent = currentLang === 'cn' ? '正在扫描...' : 'Scanning...';
+        logStatus.className = 'log-status-text info';
+    }
 
     // Reset stats
     ['found', 'copied', 'skipped', 'errors'].forEach(k => {
         document.getElementById('stat-' + k).textContent = '0';
     });
+
+    // Reset completion flag
+    backupComplete = false;
 
     // Start SSE connection
     const url = `/stream?source=${encodeURIComponent(source)}&dest=${encodeURIComponent(dest)}&lang=${currentLang}`;
@@ -197,6 +206,7 @@ function startBackup() {
             handleSSEMessage(data);
 
             if (data.type === 'done' || data.type === 'stopped') {
+                backupComplete = true;  // Mark as completed normally
                 window.currentEventSource.close();
                 showCompletion(data.copied, data.skipped, data.errors, data.total);
                 hideControlButtons();
@@ -209,7 +219,10 @@ function startBackup() {
     };
 
     window.currentEventSource.onerror = function () {
-        addLog(currentLang === 'en' ? 'Connection error.' : '连接错误。', 'error');
+        // Only show error if backup didn't complete normally
+        if (!backupComplete) {
+            addLog(currentLang === 'en' ? 'Connection error.' : '连接错误。', 'error');
+        }
         window.currentEventSource.close();
         hideControlButtons();
     };
@@ -300,24 +313,12 @@ function handleSSEMessage(data) {
 }
 
 function addLog(message, level) {
-    const logBody = document.getElementById('log-rows');
-    const now = new Date();
-    const ts = now.toTimeString().split(' ')[0];
-
-    const entry = document.createElement('div');
-    entry.className = 'log-entry';
+    const logStatus = document.getElementById('log-status');
+    if (!logStatus) return;
     
-    // Highlight [Verified] tag
-    let displayMsg = message;
-    if (message.includes('[Verified]')) {
-        displayMsg = message.replace('[Verified]', '<span class="verified-badge">🛡️ Verified</span>');
-    }
-    
-    entry.innerHTML = `<span class="ts">${ts}</span><span class="msg ${level}">${displayMsg}</span>`;
-    logBody.appendChild(entry);
-
-    // Auto-scroll to bottom
-    logBody.scrollTop = logBody.scrollHeight;
+    // Update status bar with latest message
+    logStatus.textContent = message;
+    logStatus.className = 'log-status-text ' + level;
 }
 
 function showCompletion(copied, skipped, errors, total) {
@@ -347,7 +348,11 @@ function showCompletion(copied, skipped, errors, total) {
 function resetApp() {
     document.getElementById('completion-summary').style.display = 'none';
     document.getElementById('progress-area').style.display = 'none';
-    document.getElementById('log-rows').innerHTML = '';
+    const logStatus = document.getElementById('log-status');
+    if (logStatus) {
+        logStatus.textContent = currentLang === 'cn' ? '等待开始...' : 'Ready...';
+        logStatus.className = 'log-status-text';
+    }
     document.getElementById('speed-display').textContent = '0.0 ' + t('speed');
     ['found', 'copied', 'skipped', 'errors'].forEach(k => {
         document.getElementById('stat-' + k).textContent = '0';

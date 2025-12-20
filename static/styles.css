@@ -467,84 +467,55 @@ body {
   text-transform: uppercase;
 }
 
-/* Activity Log */
-.log-window {
+/* Activity Log - Compact Status Bar */
+.log-status-bar {
   background: var(--terminal-bg);
   border: 1px solid var(--glass-border);
-  border-radius: 10px;
-  flex: 1;
-  min-height: 120px;
+  border-radius: 8px;
+  padding: 12px 16px;
   display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-
-.log-header {
-  padding: 10px 16px;
-  background: rgba(255, 255, 255, 0.02);
-  border-bottom: 1px solid var(--glass-border);
-  font-size: 0.8rem;
-  color: #aaa;
-  display: flex;
-  justify-content: space-between;
   align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
   flex-shrink: 0;
 }
 
-.log-body {
+.log-prefix {
+  color: var(--sony-orange);
+  font-family: "JetBrains Mono";
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.log-status-text {
   flex: 1;
-  padding: 12px;
-  overflow-y: auto;
   font-family: "JetBrains Mono";
   font-size: 0.85rem;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.log-body::-webkit-scrollbar {
-  width: 4px;
-}
-
-.log-body::-webkit-scrollbar-thumb {
-  background: #333;
-}
-
-.log-entry {
-  display: flex;
-  gap: 12px;
-}
-
-.ts {
-  color: #777;
-  min-width: 60px;
-}
-
-.msg {
   color: #aaa;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.msg.info {
+.log-status-text.info {
   color: #55aaff;
 }
 
-.msg.success {
+.log-status-text.success {
   color: var(--success);
 }
 
-.msg.error {
+.log-status-text.error {
   color: var(--error);
 }
 
-.msg.warn {
+.log-status-text.warn {
   color: var(--warn);
 }
 
-.live-indicator {
+.live-indicator-small {
   display: flex;
   align-items: center;
-  gap: 6px;
-  color: var(--success);
 }
 
 .live-dot {

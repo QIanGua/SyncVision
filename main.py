@@ -252,15 +252,13 @@ def get_index():
             cls="completion-summary",
             id="completion-summary",
         ),
-        # Activity Log
+        # Activity Log - Compact Status Bar
         Div(
-            Div(
-                Span(">_ Activity Log", id="log-title"),
-                Div(Div(cls="live-dot"), Span("LIVE"), cls="live-indicator"),
-                cls="log-header",
-            ),
-            Div(id="log-rows", cls="log-body"),
-            cls="log-window",
+            Span(">_", cls="log-prefix"),
+            Span("等待开始...", id="log-status", cls="log-status-text"),
+            Div(Div(cls="live-dot"), cls="live-indicator-small"),
+            cls="log-status-bar",
+            id="log-status-bar",
         ),
         # Action Buttons
         Div(
@@ -381,9 +379,23 @@ def get_favicon():
 
 if __name__ == "__main__":
     import uvicorn
+    import webbrowser
+    import threading
+
+    url = f"http://127.0.0.1:{PORT}"
+
+    # Open browser after a short delay to let server start
+    def open_browser():
+        import time
+
+        time.sleep(1)
+        webbrowser.open(url)
+
+    threading.Thread(target=open_browser, daemon=True).start()
 
     # Only reload on core script changes, ignore data and logs.
     print(f"Starting server on {HOST}:{PORT} with refined reload rules...")
+    print(f"Opening browser at {url}")
     uvicorn.run(
         "main:app",
         host=HOST,
