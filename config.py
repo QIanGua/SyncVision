@@ -16,7 +16,7 @@ BG_IMAGE_PATH = os.path.join(BASE_DIR, "bg.png")
 
 # === Media Settings ===
 SOURCE_SUBDIRS = ["DCIM", "M4ROOT/CLIP"]
-SUPPORTED_EXTENSIONS = frozenset(['.jpg', '.jpeg', '.arw', '.mp4', '.mov', '.heic', '.hif'])
+SUPPORTED_EXTENSIONS = frozenset([".jpg", ".jpeg", ".arw", ".mp4", ".mov", ".heic", ".hif"])
 
 # === Performance ===
 # SSE 消息批量发送间隔（每 N 个文件发送一次进度更新）
@@ -33,22 +33,23 @@ HISTORY_FILE = os.path.join(BASE_DIR, "path_history.json")
 MAX_HISTORY = 5  # 最多保存 5 条历史记录
 
 # === Advanced (Auto-Tuned) ===
-ENABLE_CHECKSUM = True         # 是否启用 xxHash 校验
-LOG_FILE = "backup.log"       
-LOG_LEVEL = "INFO"            
+ENABLE_CHECKSUM = True  # 是否启用 xxHash 校验
+LOG_FILE = "backup.log"
+LOG_LEVEL = "INFO"
 
 # Dynamic Tuning
 import psutil
 import multiprocessing
 
+
 def get_optimal_settings():
     # 1. CPU: Use all physical cores (up to 16)
     cpu_count = multiprocessing.cpu_count()
     concurrent = min(cpu_count, 16)
-    
+
     # 2. RAM: Check total physical memory
-    total_ram_gb = psutil.virtual_memory().total / (1024 ** 3)
-    
+    total_ram_gb = psutil.virtual_memory().total / (1024**3)
+
     # Buffer Size Strategy:
     # > 32GB RAM -> 512MB Buffer
     # > 16GB RAM -> 256MB Buffer
@@ -62,7 +63,8 @@ def get_optimal_settings():
         buffer_size = 128 * 1024 * 1024
     else:
         buffer_size = 64 * 1024 * 1024
-        
+
     return concurrent, buffer_size
+
 
 CONCURRENT_COPIES, COPY_BUFFER_SIZE = get_optimal_settings()

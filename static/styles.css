@@ -29,11 +29,11 @@ body {
 .app-container {
   width: 90vw;
   max-width: 1400px;
-  max-height: 95vh;
+  max-height: 98vh; /* Increased slightly to gain more room */
   background: var(--glass-bg);
   border: 1px solid var(--glass-border);
   border-radius: 20px;
-  padding: 40px 50px;
+  padding: 20px 40px; /* Reduced from 40px 50px */
   box-shadow: 0 40px 80px rgba(0, 0, 0, 0.7);
   position: relative;
   display: flex;
@@ -45,8 +45,8 @@ body {
     display: flex;
     justify-content: center;
     align-items: center;
-    margin-bottom: 16px;
-    padding-bottom: 12px;
+    margin-bottom: 12px; /* Reduced from 16px */
+    padding-bottom: 8px; /* Reduced from 12px */
     border-bottom: 1px solid var(--glass-border);
     flex-shrink: 0;
     position: relative;
@@ -245,6 +245,56 @@ body {
   text-transform: uppercase;
   letter-spacing: 0.5px;
   margin-top: 4px;
+}
+
+/* System Stats Panel */
+.system-stats-panel {
+    display: flex;
+    gap: 20px;
+    margin-bottom: 24px;
+    flex-shrink: 0;
+}
+
+.sys-stat-item {
+    flex: 1;
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px solid var(--glass-border);
+    border-radius: 10px;
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.sys-lbl {
+    font-size: 0.75rem;
+    color: #aaa;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+}
+
+.sys-bar-bg {
+    flex: 1;
+    height: 4px;
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 2px;
+    overflow: hidden;
+}
+
+.sys-bar-fill {
+    height: 100%;
+    background: var(--sony-orange);
+    width: 0%;
+    transition: width 0.5s ease;
+}
+
+.sys-val {
+    font-family: "JetBrains Mono";
+    font-size: 0.85rem;
+    color: #eee;
+    min-width: 40px;
+    text-align: right;
 }
 
 /* Progress */

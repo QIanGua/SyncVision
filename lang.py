@@ -38,7 +38,10 @@ LANG = {
         "backupPaused": "Backup paused",
         "backupResumed": "Backup resumed",
         "stoppingBackup": "Stopping backup...",
-        "speed": "MB/s"
+        "speed": "MB/s",
+        "insufficientSpace": "Insufficient disk space",
+        "cpuUsage": "CPU Usage",
+        "ramUsage": "RAM Usage",
     },
     "cn": {
         "title": "专业影像归档",
@@ -74,10 +77,14 @@ LANG = {
         "backupPaused": "备份已暂停",
         "backupResumed": "备份已恢复",
         "stoppingBackup": "正在停止备份...",
-        "speed": "MB/s"
-    }
+        "speed": "MB/s",
+        "insufficientSpace": "磁盘空间不足",
+        "cpuUsage": "CPU 使用率",
+        "ramUsage": "内存使用率",
+    },
 }
+
 
 def get_text(lang: str, key: str) -> str:
     """Get localized text by key"""
-    return LANG.get(lang, LANG['cn']).get(key, key)
+    return LANG.get(lang, LANG["cn"]).get(key, key)

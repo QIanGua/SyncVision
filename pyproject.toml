@@ -15,4 +15,23 @@ dependencies = [
 [dependency-groups]
 dev = [
     "pytest>=9.0.2",
+    "ruff>=0.8.6",
+    "mypy>=1.14.1",
 ]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "W"]
+# F401: unused import, F403: star import, F405: undefined from star import
+# F811: redefinition (fasthtml route decorators reuse function names)
+# E501: line too long (SVG strings), E722: bare except, E402: import order
+ignore = ["F403", "E501", "E722", "E402"]
+
+[tool.ruff.lint.per-file-ignores]
+"main.py" = ["F405", "F811", "F401"]
+"tests/*.py" = ["F401"]

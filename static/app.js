@@ -3,7 +3,7 @@
  * Handles UI updates, SSE communication, language switching, and path history
  */
 
-let currentLang = 'en';
+let currentLang = 'cn';
 let pathHistory = { sources: [], destinations: [] };
 
 // Language data will be injected by the server
@@ -35,7 +35,9 @@ function updateUI() {
         'success-title': 'successTitle',
         'success-desc': 'successDesc',
         'new-files-lbl': 'newFiles',
-        'skipped-lbl': 'skipped'
+        'skipped-lbl': 'skipped',
+        'cpu-lbl': 'cpuUsage',
+        'ram-lbl': 'ramUsage'
     };
 
     for (const [id, key] of Object.entries(elements)) {
@@ -146,6 +148,36 @@ function startBackup() {
     document.getElementById('start-btn').style.display = 'none';
     document.getElementById('pause-btn').style.display = 'inline-flex';
     document.getElementById('stop-btn').style.display = 'inline-flex';
+    // Note: confetti overlay element removed, confetti fires directly
+    
+    // Easter Egg: Confetti
+    if (typeof confetti === 'function') {
+        const duration = 3 * 1000;
+        const animationEnd = Date.now() + duration;
+        const defaults = { startVelocity: 30, spread: 360, ticks: 60, zIndex: 0 };
+
+        const randomInRange = (min, max) => Math.random() * (max - min) + min;
+
+        const interval = setInterval(function() {
+            const timeLeft = animationEnd - Date.now();
+
+            if (timeLeft <= 0) {
+                return clearInterval(interval);
+            }
+
+            const particleCount = 50 * (timeLeft / duration);
+            confetti({ ...defaults, particleCount, origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 } });
+            confetti({ ...defaults, particleCount, origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 } });
+        }, 250);
+        
+        // Final burst
+        confetti({
+            particleCount: 150,
+            spread: 70,
+            origin: { y: 0.6 },
+            colors: ['#ff5200', '#ffffff', '#ff8a50']
+        });
+    }
     document.getElementById('progress-area').style.display = 'block';
     document.getElementById('completion-summary').style.display = 'none';
     document.getElementById('log-rows').innerHTML = '';
@@ -323,7 +355,40 @@ function resetApp() {
     document.getElementById('start-btn').disabled = false;
 }
 
+// === System Monitoring ===
+async function updateSystemStats() {
+    try {
+        const response = await fetch('/system-stats');
+        const data = await response.json();
+        
+        const cpuBar = document.getElementById('cpu-bar');
+        const cpuVal = document.getElementById('cpu-val');
+        const memBar = document.getElementById('mem-bar');
+        const memVal = document.getElementById('mem-val');
+        
+        if (cpuBar) cpuBar.style.width = data.cpu + '%';
+        if (cpuVal) cpuVal.textContent = Math.round(data.cpu) + '%';
+        if (memBar) memBar.style.width = data.mem + '%';
+        if (memVal) memVal.textContent = Math.round(data.mem) + '%';
+        
+    } catch (e) {
+        console.error('Failed to fetch system stats');
+    }
+}
+
 // === Init ===
 document.addEventListener('DOMContentLoaded', () => {
     loadHistory();
+    // Poll system stats every 2 seconds
+    updateSystemStats();
+    setInterval(updateSystemStats, 2000);
+
+    // Button Listeners
+    document.getElementById('start-btn')?.addEventListener('click', startBackup);
+    document.getElementById('reset-btn')?.addEventListener('click', resetApp);
+    document.getElementById('pause-btn')?.addEventListener('click', pauseBackup);
+    document.getElementById('stop-btn')?.addEventListener('click', stopBackup);
+    
+    // Initial UI update
+    updateUI();
 });

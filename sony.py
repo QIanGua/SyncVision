@@ -18,12 +18,22 @@ DEST_BASE_DIR = "/Volumes/G-DRIVE ArmorATD/A7RV"
 SOURCE_SUBDIRS = ["DCIM", "M4ROOT/CLIP"]
 
 # 要处理的文件类型
-SUPPORTED_EXTENSIONS = ['.jpg', '.jpeg', '.arw', '.mp4', '.mov', '.heic', '.hif', '.xavcs']
+SUPPORTED_EXTENSIONS = [
+    ".jpg",
+    ".jpeg",
+    ".arw",
+    ".mp4",
+    ".mov",
+    ".heic",
+    ".hif",
+    ".xavcs",
+]
 
 
 # --- 3. 脚本主逻辑 (已添加进度条功能) ---
 
-def print_progress(iteration, total, prefix='Progress:', suffix='Complete', length=50, fill='█'):
+
+def print_progress(iteration, total, prefix="Progress:", suffix="Complete", length=50, fill="█"):
     """
     在终端中打印一个动态更新的进度条。
     """
@@ -35,13 +45,13 @@ def print_progress(iteration, total, prefix='Progress:', suffix='Complete', leng
         percent = 100 * (iteration / float(total))
         percent_str = f"{percent:.1f}"
         filled_length = int(length * iteration // total)
-        
-    bar = fill * filled_length + '-' * (length - filled_length)
+
+    bar = fill * filled_length + "-" * (length - filled_length)
     # 使用 \r 让光标回到行首，实现单行刷新效果
-    sys.stdout.write(f'\r{prefix} |{bar}| {percent_str}% {suffix}')
+    sys.stdout.write(f"\r{prefix} |{bar}| {percent_str}% {suffix}")
     sys.stdout.flush()
     if iteration == total:
-        sys.stdout.write('\n') # 任务完成时换行
+        sys.stdout.write("\n")  # 任务完成时换行
 
 
 def safe_transfer_with_progress():
@@ -72,14 +82,14 @@ def safe_transfer_with_progress():
     if total_files_to_process == 0:
         print("未找到任何需要处理的文件。任务结束。")
         return
-        
+
     print(f"扫描完成！总共发现 {total_files_to_process} 个媒体文件。")
 
     # --- 步骤 2: 执行复制并显示进度条 ---
     processed_count = 0
     total_copied = 0
     total_skipped = 0
-    print_progress(0, total_files_to_process) # 初始化进度条
+    print_progress(0, total_files_to_process)  # 初始化进度条
 
     for source_path in files_to_process_list:
         filename = os.path.basename(source_path)
@@ -91,7 +101,7 @@ def safe_transfer_with_progress():
             date_folder = creation_date.strftime("%Y-%m-%d")
             dest_day_dir = os.path.join(DEST_BASE_DIR, year_folder, date_folder)
             os.makedirs(dest_day_dir, exist_ok=True)
-            
+
             dest_path = os.path.join(dest_day_dir, filename)
 
             if os.path.exists(dest_path):
@@ -103,7 +113,7 @@ def safe_transfer_with_progress():
         except Exception as e:
             # 即使有错误，也应该在最终的总结中体现出来，这里暂时只打印
             print(f"\n!! 处理文件 {filename} 时发生错误: {e}")
-        
+
         # 更新进度
         processed_count += 1
         print_progress(processed_count, total_files_to_process)
@@ -116,6 +126,7 @@ def safe_transfer_with_progress():
     print(f"      总共处理: {processed_count} 个文件")
     print("=" * 30)
     print("\n重要提示: 请务必检查机械硬盘上的备份，确认无误后再清空相机存储卡。")
+
 
 if __name__ == "__main__":
     safe_transfer_with_progress()

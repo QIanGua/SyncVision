@@ -17,39 +17,49 @@ from starlette.staticfiles import StaticFiles
 from monsterui.all import *
 
 from config import (
-    PORT, BASE_DIR, STATIC_DIR, BG_IMAGE_PATH,
-    TEST_SOURCE, TEST_DEST, HISTORY_FILE, MAX_HISTORY
+    PORT,
+    HOST,
+    BASE_DIR,
+    STATIC_DIR,
+    TEST_SOURCE,
+    TEST_DEST,
+    HISTORY_FILE,
+    MAX_HISTORY,
+    BATCH_SIZE,
 )
 from lang import LANG
 from engine import backup_engine
+
 
 # === History Management ===
 def load_history() -> dict:
     """Load path history from JSON file"""
     if os.path.exists(HISTORY_FILE):
         try:
-            with open(HISTORY_FILE, 'r') as f:
+            with open(HISTORY_FILE, "r") as f:
                 return json.load(f)
         except:
             pass
-    return {'sources': [], 'destinations': []}
+    return {"sources": [], "destinations": []}
+
 
 def save_history(source: str, dest: str):
     """Save paths to history"""
     history = load_history()
-    
+
     # Add to sources if not exists
-    if source and source not in history['sources']:
-        history['sources'].insert(0, source)
-        history['sources'] = history['sources'][:MAX_HISTORY]
-    
+    if source and source not in history["sources"]:
+        history["sources"].insert(0, source)
+        history["sources"] = history["sources"][:MAX_HISTORY]
+
     # Add to destinations if not exists
-    if dest and dest not in history['destinations']:
-        history['destinations'].insert(0, dest)
-        history['destinations'] = history['destinations'][:MAX_HISTORY]
-    
-    with open(HISTORY_FILE, 'w') as f:
+    if dest and dest not in history["destinations"]:
+        history["destinations"].insert(0, dest)
+        history["destinations"] = history["destinations"][:MAX_HISTORY]
+
+    with open(HISTORY_FILE, "w") as f:
         json.dump(history, f, indent=2)
+
 
 # === Background Image ===
 def get_bg_css():
@@ -58,8 +68,10 @@ def get_bg_css():
             with open(BG_IMAGE_PATH, "rb") as f:
                 b64 = base64.b64encode(f.read()).decode("utf-8")
                 return f"url('data:image/png;base64,{b64}')"
-    except: pass
+    except:
+        pass
     return "#050505"
+
 
 BG_CSS_VALUE = get_bg_css()
 
@@ -78,8 +90,12 @@ app, rt = fast_app(
         Theme.slate.headers(),
         Link(rel="stylesheet", href=f"/static/styles.css?v={CACHE_VERSION}"),
         Style(f"body {{ background-image: {BG_CSS_VALUE}; }}"),
-        Script(f"window.LANG_DATA = {json.dumps(LANG)};"),
-        Script(src=f"/static/app.js?v={CACHE_VERSION}", defer=True),
+        Script(f"window.LANG_DATA = {json.dumps(LANG)};"),  # Scripts
+        Script(
+            src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"
+        ),
+        Script(src=f"/static/app.js?v={int(time.time())}", defer=True),
+        Title(LANG["en"]["title"]),
     ]
 )
 
@@ -88,152 +104,296 @@ app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 # === Routes ===
 
+
 @rt("/")
-def get():
+def get_index():
     return Div(
         # Camera-style header
         Div(
             Div(
                 Div(NotStr(svg_camera), cls="camera-icon"),
-                Div(H1("PRO MEDIA ARCHIVE", id="title"), P("Professional Media Offload", id="subtitle"), cls="brand-text"),
-                cls="brand"
+                Div(
+                    H1("PRO MEDIA ARCHIVE", id="title"),
+                    P("Professional Media Offload", id="subtitle"),
+                    cls="brand-text",
+                ),
+                cls="brand",
             ),
             Button("中文", cls="lang-btn", id="lang-btn", onclick="toggleLang()"),
-            cls="camera-bar"
+            cls="camera-bar",
         ),
-
         # Input Cards
         Div(
             Div(
-                Div(Div(NotStr(svg_sd), cls="icon-box icon-source"), Span("Source Media", cls="input-label", id="source-label"), cls="input-header"),
+                Div(
+                    Div(NotStr(svg_sd), cls="icon-box icon-source"),
+                    Span("Source Media", cls="input-label", id="source-label"),
+                    cls="input-header",
+                ),
                 Input(id="source-input", cls="input-field", value=TEST_SOURCE),
-                cls="input-card"
+                cls="input-card",
             ),
             Div(
-                Div(Div(NotStr(svg_hdd), cls="icon-box icon-dest"), Span("Backup Drive", cls="input-label", id="dest-label"), cls="input-header"),
+                Div(
+                    Div(NotStr(svg_hdd), cls="icon-box icon-dest"),
+                    Span("Backup Drive", cls="input-label", id="dest-label"),
+                    cls="input-header",
+                ),
                 Input(id="dest-input", cls="input-field", value=TEST_DEST),
-                cls="input-card"
+                cls="input-card",
             ),
-            cls="input-row"
+            cls="input-row",
         ),
-
         # Stats Grid
         Div(
-            Div(Div("📊", cls="stat-icon"), Div("0", id="stat-found", cls="stat-val"), Div("Found", id="stat-found-lbl", cls="stat-lbl"), cls="stat-card found"),
-            Div(Div("✅", cls="stat-icon"), Div("0", id="stat-copied", cls="stat-val", style="color:var(--success)"), Div("Copied", id="stat-copied-lbl", cls="stat-lbl"), cls="stat-card copied"),
-            Div(Div("⏭️", cls="stat-icon"), Div("0", id="stat-skipped", cls="stat-val", style="color:var(--warn)"), Div("Skipped", id="stat-skipped-lbl", cls="stat-lbl"), cls="stat-card skipped"),
-            Div(Div("❌", cls="stat-icon"), Div("0", id="stat-errors", cls="stat-val", style="color:var(--error)"), Div("Errors", id="stat-errors-lbl", cls="stat-lbl"), cls="stat-card errors"),
-            cls="stats-grid"
+            Div(
+                Div("📊", cls="stat-icon"),
+                Div("0", id="stat-found", cls="stat-val"),
+                Div("Found", id="stat-found-lbl", cls="stat-lbl"),
+                cls="stat-card found",
+            ),
+            Div(
+                Div("✅", cls="stat-icon"),
+                Div("0", id="stat-copied", cls="stat-val", style="color:var(--success)"),
+                Div("Copied", id="stat-copied-lbl", cls="stat-lbl"),
+                cls="stat-card copied",
+            ),
+            Div(
+                Div("⏭️", cls="stat-icon"),
+                Div("0", id="stat-skipped", cls="stat-val", style="color:var(--warn)"),
+                Div("Skipped", id="stat-skipped-lbl", cls="stat-lbl"),
+                cls="stat-card skipped",
+            ),
+            Div(
+                Div("❌", cls="stat-icon"),
+                Div("0", id="stat-errors", cls="stat-val", style="color:var(--error)"),
+                Div("Errors", id="stat-errors-lbl", cls="stat-lbl"),
+                cls="stat-card errors",
+            ),
+            cls="stats-grid",
         ),
-
+        # System Stats
+        Div(
+            Div(
+                Span("CPU Usage", cls="sys-lbl", id="cpu-lbl"),
+                Div(Div(id="cpu-bar", cls="sys-bar-fill"), cls="sys-bar-bg"),
+                Span("0%", id="cpu-val", cls="sys-val"),
+                cls="sys-stat-item",
+            ),
+            Div(
+                Span("RAM Usage", cls="sys-lbl", id="ram-lbl"),
+                Div(Div(id="mem-bar", cls="sys-bar-fill"), cls="sys-bar-bg"),
+                Span("0%", id="mem-val", cls="sys-val"),
+                cls="sys-stat-item",
+            ),
+            cls="system-stats-panel",
+        ),
         # Progress Area
         Div(
             Div(Div(id="progress-fill", cls="progress-bar-fg"), cls="progress-bar-bg"),
             Div(
                 Span("Transferring...", id="transfer-status"),
                 Div(
-                    Span("0.0 MB/s", id="speed-display", style="color:var(--sony-orange); font-weight:bold; margin-right:10px;"),
+                    Span(
+                        "0.0 MB/s",
+                        id="speed-display",
+                        style="color:var(--sony-orange); font-weight:bold; margin-right:10px;",
+                    ),
                     Span("0/0", id="progress-counts"),
-                    style="display:flex; align-items:center;"
+                    style="display:flex; align-items:center;",
                 ),
-                cls="progress-meta"
+                cls="progress-meta",
             ),
-            cls="progress-area", id="progress-area"
+            cls="progress-area",
+            id="progress-area",
         ),
-
         # Completion Summary
         Div(
-            Div(Div(Div(Div("0%", id="pct-text", cls="d-pct"), Div("Success", cls="d-sub"), cls="d-content"), id="donut-chart", cls="donut"), cls="chart-card"),
+            Div(
+                Div(
+                    Div(
+                        Div("0%", id="pct-text", cls="d-pct"),
+                        Div("Success", cls="d-sub"),
+                        cls="d-content",
+                    ),
+                    id="donut-chart",
+                    cls="donut",
+                ),
+                cls="chart-card",
+            ),
             Div(
                 Div(NotStr(svg_check), cls="success-icon"),
                 Div("Backup Successful", cls="success-title", id="success-title"),
-                Div("All files verified and transferred securely.", cls="success-desc", id="success-desc"),
                 Div(
-                    Div(Span(id="result-copied", cls="success-stat-val"), Div("New Files", cls="success-stat-lbl", id="new-files-lbl"), cls="success-stat"),
-                    Div(style="width:1px; height:28px; background:rgba(255,255,255,0.1)"),
-                    Div(Span(id="result-skipped", cls="success-stat-val", style="color:var(--warn)"), Div("Skipped", cls="success-stat-lbl", id="skipped-lbl"), cls="success-stat"),
-                    cls="success-stats"
+                    "All files verified and transferred securely.",
+                    cls="success-desc",
+                    id="success-desc",
                 ),
-                cls="success-card"
+                Div(
+                    Div(
+                        Span(id="result-copied", cls="success-stat-val"),
+                        Div("New Files", cls="success-stat-lbl", id="new-files-lbl"),
+                        cls="success-stat",
+                    ),
+                    Div(style="width:1px; height:28px; background:rgba(255,255,255,0.1)"),
+                    Div(
+                        Span(
+                            id="result-skipped",
+                            cls="success-stat-val",
+                            style="color:var(--warn)",
+                        ),
+                        Div("Skipped", cls="success-stat-lbl", id="skipped-lbl"),
+                        cls="success-stat",
+                    ),
+                    cls="success-stats",
+                ),
+                cls="success-card",
             ),
-            cls="completion-summary", id="completion-summary"
+            cls="completion-summary",
+            id="completion-summary",
         ),
-
         # Activity Log
         Div(
-            Div(Span(">_ Activity Log", id="log-title"), Div(Div(cls="live-dot"), Span("LIVE"), cls="live-indicator"), cls="log-header"),
+            Div(
+                Span(">_ Activity Log", id="log-title"),
+                Div(Div(cls="live-dot"), Span("LIVE"), cls="live-indicator"),
+                cls="log-header",
+            ),
             Div(id="log-rows", cls="log-body"),
-            cls="log-window"
+            cls="log-window",
         ),
-
         # Action Buttons
         Div(
             Button("Reset", cls="btn", onclick="resetApp()", id="reset-btn"),
-            Button("⏸ Pause", cls="btn btn-warn", id="pause-btn", onclick="pauseBackup()", style="display:none"),
-            Button("⏹ Stop", cls="btn btn-danger", id="stop-btn", onclick="stopBackup()", style="display:none"),
-            Button("Start Backup", cls="btn btn-primary", id="start-btn", onclick="startBackup()"),
-            cls="btn-row"
+            Button(
+                "⏸ Pause",
+                cls="btn btn-warn",
+                id="pause-btn",
+                onclick="pauseBackup()",
+                style="display:none",
+            ),
+            Button(
+                "⏹ Stop",
+                cls="btn btn-danger",
+                id="stop-btn",
+                onclick="stopBackup()",
+                style="display:none",
+            ),
+            Button(
+                "Start Backup",
+                cls="btn btn-primary",
+                id="start-btn",
+                onclick="startBackup()",
+            ),
+            cls="btn-row",
         ),
-        
-        cls="app-container"
+        cls="app-container",
     )
 
+
 # === SEE Helpers ===
+
 
 def sse_msg(data: dict) -> str:
     """Format SSE message"""
     return f"data: {json.dumps(data)}\n\n"
 
+
 async def stream_backup_wrapper(source: str, dest: str, lang: str):
     """Wrapper to format engine generator output to SSE string"""
-    async for msg in backup_engine.backup_generator(source, dest, lang):
-        yield sse_msg(msg)
+    print(f"DEBUG: SSE Stream started for source: {source}")
+    try:
+        async for msg in backup_engine.backup_generator(source, dest, lang):
+            yield sse_msg(msg)
+    except Exception as e:
+        print(f"DEBUG: Generator Error: {e}")
+        yield sse_msg({"type": "log", "message": f"Error: {str(e)}", "level": "error"})
+    print("DEBUG: SSE Stream ended")
+
 
 @rt("/stream")
-async def get(source: str, dest: str, lang: str = "en"):
+async def stream_backup(source: str, dest: str, lang: str = "en"):
+    print(f"DEBUG: GET /stream?source={source}&dest={dest}")
     # Save paths to history when backup starts
     save_history(source, dest)
-    return StreamingResponse(stream_backup_wrapper(source, dest, lang), media_type="text/event-stream")
+    return StreamingResponse(
+        stream_backup_wrapper(source, dest, lang), media_type="text/event-stream"
+    )
+
 
 @rt("/history")
-def get():
+def fetch_history():
     """API to get saved path history"""
     history = load_history()
     return JSONResponse(history)
+
 
 @rt("/pause")
 def post():
     """Pause backup"""
     backup_engine.state.pause()
-    return JSONResponse({'status': 'paused'})
+    return JSONResponse({"status": "paused"})
+
 
 @rt("/resume")
 def post():
     """Resume backup"""
     backup_engine.state.resume()
-    return JSONResponse({'status': 'running'})
+    return JSONResponse({"status": "running"})
+
 
 @rt("/stop")
 def post():
     """Stop backup"""
     backup_engine.state.stop()
-    return JSONResponse({'status': 'stopped'})
+    return JSONResponse({"status": "stopped"})
+
 
 @rt("/status")
-def get():
+def get_backup_status():
     """Get backup status"""
-    return JSONResponse({
-        'is_running': backup_engine.state.is_running,
-        'is_paused': backup_engine.state.is_paused,
-        'is_stopped': backup_engine.state.is_stopped
-    })
+    return JSONResponse(
+        {
+            "is_running": backup_engine.state.is_running,
+            "is_paused": backup_engine.state.is_paused,
+            "is_stopped": backup_engine.state.is_stopped,
+        }
+    )
+
+
+@rt("/system-stats")
+def get_sys_stats():
+    """Get real-time system resource stats"""
+    import psutil
+
+    cpu = psutil.cpu_percent()
+    mem = psutil.virtual_memory().percent
+    return JSONResponse({"cpu": cpu, "mem": mem})
+
 
 @rt("/favicon.ico")
-def get():
+def get_favicon():
     """Serve favicon"""
-    return Response(svg_camera, media_type='image/svg+xml')
+    return Response(svg_camera, media_type="image/svg+xml")
+
 
 # === Main ===
 
 if __name__ == "__main__":
-    serve(port=PORT)
+    import uvicorn
+
+    # Only reload on core script changes, ignore data and logs.
+    print(f"Starting server on {HOST}:{PORT} with refined reload rules...")
+    uvicorn.run(
+        "main:app",
+        host=HOST,
+        port=PORT,
+        reload=True,
+        reload_dirs=[BASE_DIR],
+        reload_excludes=[
+            "path_history.json",
+            "backup.log",
+            "test_env/*",
+            "debug_scan.py",
+        ],
+    )

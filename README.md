@@ -1,145 +1,91 @@
 # 📷 Sony Alpha 相机媒体安全备份工具
 
-一个基于 Web 的相机媒体备份工具，专为索尼 Alpha 系列相机用户设计。提供现代化界面、实时进度反馈和智能增量备份功能。
+一个基于 Web 的相机媒体备份工具，专为索尼 Alpha 系列相机用户设计。提供现代化界面、实时进度反馈和生产级数据安全保障。
 
-![Python](https://img.shields.io/badge/python-3.11+-blue.svg)
-![FastHTML](https://img.shields.io/badge/FastHTML-0.6+-green.svg)
+![Python](https://img.shields.io/badge/python-3.14+-blue.svg)
+![FastHTML](https://img.shields.io/badge/FastHTML-0.12+-green.svg)
+![CI](https://github.com/qianlong/sony_backup/actions/workflows/ci.yml/badge.svg)
 ![License](https://img.shields.io/badge/license-MIT-blue.svg)
 
 ## ✨ 功能特点
 
 | 功能 | 说明 |
 |------|------|
-| 🔒 **安全优先** | 使用 `shutil.copy2` 复制，保留文件元数据，绝不修改源文件 |
-| 📂 **智能分类** | 按拍摄日期 (`YYYY/YYYY-MM-DD`) 自动组织文件目录 |
-| ⏭️ **增量备份** | 预扫描目标目录，自动跳过已存在的文件 |
-| ⚡ **高性能** | 异步文件复制 + 批量 SSE 消息，处理大量文件更快 |
-| 📊 **实时反馈** | Server-Sent Events 实时推送进度和日志 |
-| 📝 **历史记录** | 自动保存常用路径，下次使用时可快速选择 |
-| � **双语支持** | 中文 / English 一键切换 |
-| �🎨 **现代界面** | 相机风格设计，支持深色模式 |
+| 🔒 **数据完整性** | **xxHash64 校验**：拷贝后自动验证校验和，确保数据 0 误差 |
+| 🛡️ **生产级健壮性** | **指数退避重试**：IO 出错自动重试；**磁盘空间预检查**：防止中途溢出 |
+| ⚡ **极速并发** | **Worker Pool 模型**：Async Queue 并发调度，压榨磁盘写入带宽 |
+| 📊 **全方位监测** | **系统动态看板**：实时监控 CPU、内存占用及备份速率 |
+| 📂 **智能组织** | 按拍摄日期 (`YYYY/YYYY-MM-DD`) 自动归构，支持增量备份跳过 |
+| 🌐 **全语支持** | 中文 / English 实时切换，适配专业摄影师需求 |
+| 🎨 **硬核界面** | 相机 UI 风格，支持深色模式与毛玻璃视觉效果 |
 
 ## 🚀 快速开始
 
 ### 环境要求
 
-- Python 3.11+
-- [uv](https://github.com/astral-sh/uv) 包管理器
+- Python 3.11+ (推荐使用 [uv](https://github.com/astral-sh/uv))
+- macOS / Windows / Linux
 
 ### 安装与运行
 
 ```bash
-# 克隆项目
+# 1. 克隆并进入目录
 git clone <repo-url>
 cd sony_backup
 
-# 安装依赖 (首次)
+# 2. 同步环境与依赖
 uv sync
 
-# 启动应用
+# 3. 极速启动
 uv run python main.py
 
-# 打开浏览器访问
+# 4. 访问交互界面
 open http://127.0.0.1:5001
 ```
 
 ## 📸 支持的文件格式
 
-| 类型 | 格式 | 说明 |
-|------|------|------|
-| RAW | `.ARW` | Sony Alpha 原始格式 |
-| 照片 | `.JPG`, `.JPEG`, `.HEIC`, `.HIF` | 标准照片格式 |
-| 视频 | `.MP4`, `.MOV` | 视频文件 |
+| 类型 | 格式 |
+|------|------|
+| RAW | `.ARW` (Sony Alpha RAW) |
+| 照片 | `.JPG`, `.JPEG`, `.HEIC`, `.HIF` |
+| 视频 | `.MP4`, `.MOV` (XAVC S / XAVC HS) |
 
-## 🔧 配置说明
+## 🛠️ 工程化配置 (`config.py`)
 
-### 目录结构
+系统支持根据硬件配置自动调优：
 
-```
-sony_backup/
-├── main.py           # 主应用入口
-├── config.py         # 配置常量
-├── lang.py           # 多语言文本
-├── static/
-│   ├── styles.css    # 样式文件
-│   └── app.js        # 前端逻辑
-├── test_env/         # 测试环境
-│   ├── mock_sd_card/ # 模拟 SD 卡
-│   └── backup_drive/ # 模拟备份盘
-└── path_history.json # 历史路径记录 (自动生成)
-```
-
-### 配置文件 (`config.py`)
-
-```python
-# 服务器端口
-PORT = 5001
-
-# 媒体目录扫描路径
-SOURCE_SUBDIRS = ["DCIM", "M4ROOT/CLIP"]
-
-# 支持的文件扩展名
-SUPPORTED_EXTENSIONS = ['.jpg', '.jpeg', '.arw', '.mp4', '.mov', '.heic', '.hif']
-
-# 性能优化
-BATCH_SIZE = 10           # 批量消息间隔
-MAX_PROGRESS_UPDATES = 50 # 最大进度更新次数
-MAX_HISTORY = 5           # 历史记录条数
-```
-
-## 🛡️ 安全机制
-
-1. **只读源文件** - 备份过程中绝不修改或删除源文件
-2. **增量备份** - 目标已存在的文件自动跳过，不会覆盖
-3. **元数据保留** - 使用 `shutil.copy2` 保留原始创建/修改时间
-4. **错误隔离** - 单个文件失败不影响其他文件的备份
-5. **预扫描验证** - 开始前扫描源目录，显示文件总数确认
+- **自动并发数**：根据 CPU 物理核心数动态分配 `CONCURRENT_COPIES`
+- **动态缓冲区**：根据系统剩余 RAM 自动调整 `COPY_BUFFER_SIZE` (64MB ~ 512MB)
+- **校验开关**：可配置 `ENABLE_CHECKSUM` 全局开启/关闭
 
 ## 🏗️ 技术架构
 
-```
-┌─────────────────────────────────────────────────────────┐
-│                      Frontend                            │
-│  ┌─────────────┐  ┌─────────────┐  ┌─────────────────┐  │
-│  │  styles.css │  │   app.js    │  │  EventSource   │  │
-│  │   (UI样式)   │  │  (前端逻辑)  │  │   (SSE接收)    │  │
-│  └─────────────┘  └─────────────┘  └─────────────────┘  │
-└─────────────────────────────────────────────────────────┘
-                           │
-                    HTTP / SSE
-                           │
-┌─────────────────────────────────────────────────────────┐
-│                      Backend (main.py)                   │
-│  ┌─────────────┐  ┌─────────────┐  ┌─────────────────┐  │
-│  │  FastHTML   │  │  路由处理    │  │ ThreadPool     │  │
-│  │   (框架)    │  │  (/, /stream)│  │  (异步复制)    │  │
-│  └─────────────┘  └─────────────┘  └─────────────────┘  │
-│                                                          │
-│  ┌─────────────┐  ┌─────────────┐  ┌─────────────────┐  │
-│  │ config.py   │  │  lang.py    │  │ path_history   │  │
-│  │   (配置)    │  │   (多语言)   │  │   (历史记录)   │  │
-│  └─────────────┘  └─────────────┘  └─────────────────┘  │
-└─────────────────────────────────────────────────────────┘
-```
+- **后端**: [FastHTML](https://fastht.ml) + [Starlette](https://www.starlette.io/) (SSE 实时双工)
+- **核心**: Asyncio Queue (生产者-消费者模型)
+- **前端**: Vanilla JS + [MonsterUI](https://monsterui.answer.ai) (CSS-in-JS & Glassmorphism)
+- **运维**: GitHub Actions CI (自动化测试流水线)
 
-## 🧪 开发与测试
+## 🧪 开发与工具
 
-### 生成测试数据
+### 自动化测试
 
 ```bash
-# 生成模拟 SD 卡数据
+uv run pytest tests/
+```
+
+### 模拟数据测试
+
+```bash
+# 一键生成 GB 级的模拟 SD 卡数据环境
 uv run python create_test_data.py
 ```
 
-### 手动终止服务
+## 🛡️ 安全承诺
 
-```bash
-# 方式 1: 查找并终止占用端口的进程
-lsof -t -i:5001 | xargs kill -9
-
-# 方式 2: 按名称终止
-pkill -f "uv run"
-```
+1. **只读源文件** - 严格执行 read-only 扫描，绝不重命名或删除源媒体。
+2. **原子化操作** - 校验失败自动清理脏文件并重试，确保目标目录清洁。
+3. **元数据克隆** - 完美保留像素之外的 `Exif` 与文件系统时间戳。
 
 ## 📄 许可证
 
@@ -147,6 +93,6 @@ MIT License
 
 ## 🙏 致谢
 
-- [FastHTML](https://fastht.ml) - 优雅的 Python Web 框架
-- [MonsterUI](https://monsterui.answer.ai) - 精美的 UI 组件库
-- [uv](https://github.com/astral-sh/uv) - 极速 Python 包管理器
+- [FastHTML](https://fastht.ml) - The next-generation Python web framework.
+- [xxHash](https://github.com/Cyan4973/xxHash) - Extremely fast non-cryptographic hash algorithm.
+- [uv](https://github.com/astral-sh/uv) - An extremely fast Python package manager.
