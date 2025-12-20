@@ -7,4 +7,12 @@ requires-python = ">=3.14"
 dependencies = [
     "monsterui>=1.0.34",
     "python-fasthtml>=0.12.35",
+    "pyinstaller>=6.11.1",
+    "xxhash>=3.6.0",
+    "psutil>=7.1.3",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.0.2",
 ]

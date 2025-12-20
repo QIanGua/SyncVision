@@ -559,3 +559,56 @@ body {
   cursor: not-allowed;
   transform: none;
 }
+
+.btn-warn {
+  background: linear-gradient(135deg, #ffc400 0%, #ffab00 100%);
+  color: #1a1a1a;
+  border: none;
+  font-weight: 600;
+  box-shadow: 0 4px 16px rgba(255, 196, 0, 0.3);
+}
+
+.btn-warn:hover {
+  filter: brightness(1.1);
+  transform: translateY(-1px);
+}
+
+.btn-success {
+  background: linear-gradient(135deg, #69e299 0%, #4caf50 100%);
+  color: #1a1a1a;
+  border: none;
+  font-weight: 600;
+  box-shadow: 0 4px 16px rgba(105, 226, 153, 0.3);
+}
+
+.btn-success:hover {
+  filter: brightness(1.1);
+  transform: translateY(-1px);
+}
+
+.btn-danger {
+  background: linear-gradient(135deg, #ff6363 0%, #e53935 100%);
+  color: white;
+  border: none;
+  font-weight: 600;
+  box-shadow: 0 4px 16px rgba(255, 99, 99, 0.3);
+}
+
+.btn-danger:hover {
+  filter: brightness(1.1);
+  transform: translateY(-1px);
+}
+/* Verified Badge */
+.verified-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: rgba(105, 226, 153, 0.1);
+  color: #69e299;
+  border: 1px solid rgba(105, 226, 153, 0.2);
+  border-radius: 4px;
+  padding: 2px 6px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  margin-left: 8px;
+}

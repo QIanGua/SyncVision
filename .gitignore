@@ -10,3 +10,7 @@ uv.lock
 .idea/
 .vscode/
 *.swp
+figs
+build/sony_backup
+dist/sony_backup/_internal
+backup.log

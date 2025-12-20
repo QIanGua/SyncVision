@@ -42,6 +42,9 @@ function updateUI() {
         const el = document.getElementById(id);
         if (el) el.textContent = t(key);
     }
+    
+    // Update control buttons text
+    updateControlButtonsText();
 }
 
 // === Path History ===
@@ -140,6 +143,9 @@ function startBackup() {
 
     // Disable button and show progress
     document.getElementById('start-btn').disabled = true;
+    document.getElementById('start-btn').style.display = 'none';
+    document.getElementById('pause-btn').style.display = 'inline-flex';
+    document.getElementById('stop-btn').style.display = 'inline-flex';
     document.getElementById('progress-area').style.display = 'block';
     document.getElementById('completion-summary').style.display = 'none';
     document.getElementById('log-rows').innerHTML = '';
@@ -151,16 +157,17 @@ function startBackup() {
 
     // Start SSE connection
     const url = `/stream?source=${encodeURIComponent(source)}&dest=${encodeURIComponent(dest)}&lang=${currentLang}`;
-    const evtSource = new EventSource(url);
+    window.currentEventSource = new EventSource(url);
 
-    evtSource.onmessage = function (event) {
+    window.currentEventSource.onmessage = function (event) {
         try {
             const data = JSON.parse(event.data);
             handleSSEMessage(data);
 
-            if (data.type === 'done') {
-                evtSource.close();
+            if (data.type === 'done' || data.type === 'stopped') {
+                window.currentEventSource.close();
                 showCompletion(data.copied, data.skipped, data.errors, data.total);
+                hideControlButtons();
                 // Reload history after successful backup
                 loadHistory();
             }
@@ -169,11 +176,62 @@ function startBackup() {
         }
     };
 
-    evtSource.onerror = function () {
+    window.currentEventSource.onerror = function () {
         addLog(currentLang === 'en' ? 'Connection error.' : '连接错误。', 'error');
-        evtSource.close();
-        document.getElementById('start-btn').disabled = false;
+        window.currentEventSource.close();
+        hideControlButtons();
     };
+}
+
+function pauseBackup() {
+    const pauseBtn = document.getElementById('pause-btn');
+    const isPaused = pauseBtn.dataset.paused === 'true';
+    
+    if (!isPaused) {
+        fetch('/pause', { method: 'POST' });
+        pauseBtn.textContent = t('resume');
+        pauseBtn.dataset.paused = 'true';
+        pauseBtn.classList.remove('btn-warn');
+        pauseBtn.classList.add('btn-success');
+        addLog(t('backupPaused'), 'warn');
+    } else {
+        fetch('/resume', { method: 'POST' });
+        pauseBtn.textContent = t('pause');
+        pauseBtn.dataset.paused = 'false';
+        pauseBtn.classList.remove('btn-success');
+        pauseBtn.classList.add('btn-warn');
+        addLog(t('backupResumed'), 'info');
+    }
+}
+
+function stopBackup() {
+    if (confirm(t('confirmStop'))) {
+        fetch('/stop', { method: 'POST' });
+        addLog(t('stoppingBackup'), 'warn');
+    }
+}
+
+function hideControlButtons() {
+    document.getElementById('start-btn').disabled = false;
+    document.getElementById('start-btn').style.display = 'inline-flex';
+    document.getElementById('pause-btn').style.display = 'none';
+    document.getElementById('pause-btn').textContent = t('pause');
+    document.getElementById('pause-btn').dataset.paused = 'false';
+    document.getElementById('pause-btn').classList.remove('btn-success');
+    document.getElementById('pause-btn').classList.add('btn-warn');
+    document.getElementById('stop-btn').style.display = 'none';
+}
+
+function updateControlButtonsText() {
+    const pauseBtn = document.getElementById('pause-btn');
+    const stopBtn = document.getElementById('stop-btn');
+    if (pauseBtn) {
+        const isPaused = pauseBtn.dataset.paused === 'true';
+        pauseBtn.textContent = isPaused ? t('resume') : t('pause');
+    }
+    if (stopBtn) {
+        stopBtn.textContent = t('stop');
+    }
 }
 
 function handleSSEMessage(data) {
@@ -201,6 +259,9 @@ function handleSSEMessage(data) {
             if (data.progress) {
                 document.getElementById('progress-fill').style.width = data.progress.percent + '%';
                 document.getElementById('progress-counts').textContent = data.progress.current + '/' + data.progress.total;
+                if (data.progress.speed) {
+                    document.getElementById('speed-display').textContent = data.progress.speed + ' ' + t('speed');
+                }
             }
             break;
     }
@@ -213,7 +274,14 @@ function addLog(message, level) {
 
     const entry = document.createElement('div');
     entry.className = 'log-entry';
-    entry.innerHTML = `<span class="ts">${ts}</span><span class="msg ${level}">${message}</span>`;
+    
+    // Highlight [Verified] tag
+    let displayMsg = message;
+    if (message.includes('[Verified]')) {
+        displayMsg = message.replace('[Verified]', '<span class="verified-badge">🛡️ Verified</span>');
+    }
+    
+    entry.innerHTML = `<span class="ts">${ts}</span><span class="msg ${level}">${displayMsg}</span>`;
     logBody.appendChild(entry);
 
     // Auto-scroll to bottom
@@ -248,6 +316,7 @@ function resetApp() {
     document.getElementById('completion-summary').style.display = 'none';
     document.getElementById('progress-area').style.display = 'none';
     document.getElementById('log-rows').innerHTML = '';
+    document.getElementById('speed-display').textContent = '0.0 ' + t('speed');
     ['found', 'copied', 'skipped', 'errors'].forEach(k => {
         document.getElementById('stat-' + k).textContent = '0';
     });

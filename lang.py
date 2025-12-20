@@ -30,7 +30,15 @@ LANG = {
         "newFiles": "New Files",
         "langSwitch": "中文",
         "processing": "Processing",
-        "filesPerSec": "files/sec"
+        "filesPerSec": "files/sec",
+        "pause": "⏸ Pause",
+        "resume": "▶ Resume",
+        "stop": "⏹ Stop",
+        "confirmStop": "Stop backup? Already copied files will be kept.",
+        "backupPaused": "Backup paused",
+        "backupResumed": "Backup resumed",
+        "stoppingBackup": "Stopping backup...",
+        "speed": "MB/s"
     },
     "cn": {
         "title": "专业影像归档",
@@ -58,10 +66,18 @@ LANG = {
         "newFiles": "新文件",
         "langSwitch": "EN",
         "processing": "处理中",
-        "filesPerSec": "文件/秒"
+        "filesPerSec": "文件/秒",
+        "pause": "⏸ 暂停",
+        "resume": "▶ 继续",
+        "stop": "⏹ 停止",
+        "confirmStop": "停止备份？已复制的文件将保留。",
+        "backupPaused": "备份已暂停",
+        "backupResumed": "备份已恢复",
+        "stoppingBackup": "正在停止备份...",
+        "speed": "MB/s"
     }
 }
 
 def get_text(lang: str, key: str) -> str:
     """Get localized text by key"""
-    return LANG.get(lang, LANG['en']).get(key, key)
+    return LANG.get(lang, LANG['cn']).get(key, key)

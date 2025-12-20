@@ -7,12 +7,9 @@ Fast, efficient media backup with real-time progress
 """
 
 import os
-import shutil
-import datetime
-import asyncio
 import json
 import base64
-from concurrent.futures import ThreadPoolExecutor
+import time
 
 from fasthtml.common import *
 from starlette.responses import StreamingResponse, JSONResponse
@@ -20,11 +17,11 @@ from starlette.staticfiles import StaticFiles
 from monsterui.all import *
 
 from config import (
-    PORT, HOST, BASE_DIR, STATIC_DIR, BG_IMAGE_PATH,
-    SOURCE_SUBDIRS, SUPPORTED_EXTENSIONS, BATCH_SIZE, MAX_PROGRESS_UPDATES,
+    PORT, BASE_DIR, STATIC_DIR, BG_IMAGE_PATH,
     TEST_SOURCE, TEST_DEST, HISTORY_FILE, MAX_HISTORY
 )
 from lang import LANG
+from engine import backup_engine
 
 # === History Management ===
 def load_history() -> dict:
@@ -54,9 +51,6 @@ def save_history(source: str, dest: str):
     with open(HISTORY_FILE, 'w') as f:
         json.dump(history, f, indent=2)
 
-# === Thread Pool for Async File Operations ===
-executor = ThreadPoolExecutor(max_workers=4)
-
 # === Background Image ===
 def get_bg_css():
     try:
@@ -76,7 +70,6 @@ svg_hdd = """<svg width="18" height="18" viewBox="0 0 24 24" fill="white"><path 
 svg_check = """<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#69E299" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>"""
 
 # === Cache Busting ===
-import time
 CACHE_VERSION = str(int(time.time()))
 
 # === App Setup ===
@@ -136,7 +129,15 @@ def get():
         # Progress Area
         Div(
             Div(Div(id="progress-fill", cls="progress-bar-fg"), cls="progress-bar-bg"),
-            Div(Span("Transferring..."), Span("0/0", id="progress-counts"), cls="progress-meta"),
+            Div(
+                Span("Transferring...", id="transfer-status"),
+                Div(
+                    Span("0.0 MB/s", id="speed-display", style="color:var(--sony-orange); font-weight:bold; margin-right:10px;"),
+                    Span("0/0", id="progress-counts"),
+                    style="display:flex; align-items:center;"
+                ),
+                cls="progress-meta"
+            ),
             cls="progress-area", id="progress-area"
         ),
 
@@ -168,6 +169,8 @@ def get():
         # Action Buttons
         Div(
             Button("Reset", cls="btn", onclick="resetApp()", id="reset-btn"),
+            Button("⏸ Pause", cls="btn btn-warn", id="pause-btn", onclick="pauseBackup()", style="display:none"),
+            Button("⏹ Stop", cls="btn btn-danger", id="stop-btn", onclick="stopBackup()", style="display:none"),
             Button("Start Backup", cls="btn btn-primary", id="start-btn", onclick="startBackup()"),
             cls="btn-row"
         ),
@@ -175,140 +178,60 @@ def get():
         cls="app-container"
     )
 
-# === Optimized File Operations ===
-
-def scan_files(source: str) -> list:
-    """Scan source directory for media files (optimized with os.scandir)"""
-    files = []
-    extensions = SUPPORTED_EXTENSIONS
-    
-    for subdir in SOURCE_SUBDIRS:
-        path = os.path.join(source, subdir)
-        if not os.path.exists(path):
-            continue
-            
-        for root, _, filenames in os.walk(path):
-            for filename in filenames:
-                ext = os.path.splitext(filename)[1].lower()
-                if ext in extensions:
-                    files.append(os.path.join(root, filename))
-    
-    return files
-
-def get_existing_files(dest: str) -> set:
-    """Pre-scan destination to get existing files (for fast skip check)"""
-    existing = set()
-    if os.path.exists(dest):
-        for root, _, filenames in os.walk(dest):
-            existing.update(filenames)
-    return existing
-
-def copy_file_sync(src: str, dst: str) -> bool:
-    """Synchronous file copy (runs in thread pool)"""
-    try:
-        os.makedirs(os.path.dirname(dst), exist_ok=True)
-        shutil.copy2(src, dst)
-        return True
-    except:
-        return False
-
-async def copy_file_async(src: str, dst: str) -> bool:
-    """Async wrapper for file copy using thread pool"""
-    loop = asyncio.get_event_loop()
-    return await loop.run_in_executor(executor, copy_file_sync, src, dst)
-
-# === SSE Streaming ===
+# === SEE Helpers ===
 
 def sse_msg(data: dict) -> str:
     """Format SSE message"""
     return f"data: {json.dumps(data)}\n\n"
 
-async def stream_backup(source: str, dest: str, lang: str):
-    """Optimized backup stream with batch processing"""
-    L = LANG.get(lang, LANG['en'])
-    
-    # Scan files
-    yield sse_msg({'type': 'log', 'message': f"{L['scanning']} {source}...", 'level': 'info'})
-    
-    files = scan_files(source)
-    total = len(files)
-    
-    yield sse_msg({'type': 'stat', 'key': 'found', 'value': total})
-    yield sse_msg({'type': 'log', 'message': f"{L['indexComplete']} {total} {L['assetsFound']}", 'level': 'success'})
-    
-    if total == 0:
-        yield sse_msg({'type': 'log', 'message': L['noFiles'], 'level': 'warn'})
-        yield sse_msg({'type': 'done', 'copied': 0, 'skipped': 0, 'errors': 0, 'total': 0})
-        return
-
-    # Pre-scan existing files for fast skip check
-    existing_files = get_existing_files(dest)
-    
-    yield sse_msg({'type': 'log', 'message': f"{L['initTransfer']} {os.path.basename(dest)}", 'level': 'info'})
-    
-    # Calculate progress update interval
-    update_interval = max(1, total // MAX_PROGRESS_UPDATES)
-    
-    copied, skipped, errors = 0, 0, 0
-    batch_logs = []
-    
-    for i, fp in enumerate(files):
-        fname = os.path.basename(fp)
-        
-        # Fast skip check using pre-scanned set
-        if fname in existing_files:
-            skipped += 1
-            batch_logs.append({'message': f"{L['skip']} {fname}", 'level': 'warn'})
-        else:
-            # Get target path
-            try:
-                mt = os.path.getmtime(fp)
-                dt = datetime.datetime.fromtimestamp(mt)
-                target_path = os.path.join(dest, dt.strftime("%Y"), dt.strftime("%Y-%m-%d"), fname)
-                
-                # Async copy
-                success = await copy_file_async(fp, target_path)
-                if success:
-                    copied += 1
-                    existing_files.add(fname)  # Add to set for future skip checks
-                    batch_logs.append({'message': f"{L['copy']} {fname}", 'level': 'success'})
-                else:
-                    errors += 1
-                    batch_logs.append({'message': f"{L['error']} {fname}", 'level': 'error'})
-            except Exception as e:
-                errors += 1
-                batch_logs.append({'message': f"{L['error']} {fname}", 'level': 'error'})
-        
-        # Send batch update at intervals
-        if (i + 1) % update_interval == 0 or i == total - 1:
-            pct = int(((i + 1) / total) * 100)
-            
-            # Send batch message
-            yield sse_msg({
-                'type': 'batch',
-                'stats': {'copied': copied, 'skipped': skipped, 'errors': errors},
-                'logs': batch_logs[-5:],  # Only send last 5 logs per batch
-                'progress': {'percent': pct, 'current': i + 1, 'total': total}
-            })
-            
-            batch_logs = []  # Clear batch
-            await asyncio.sleep(0.01)  # Minimal delay
-
-    yield sse_msg({'type': 'log', 'message': L['complete'], 'level': 'success'})
-    await asyncio.sleep(0.3)
-    yield sse_msg({'type': 'done', 'copied': copied, 'skipped': skipped, 'errors': errors, 'total': total})
+async def stream_backup_wrapper(source: str, dest: str, lang: str):
+    """Wrapper to format engine generator output to SSE string"""
+    async for msg in backup_engine.backup_generator(source, dest, lang):
+        yield sse_msg(msg)
 
 @rt("/stream")
 async def get(source: str, dest: str, lang: str = "en"):
     # Save paths to history when backup starts
     save_history(source, dest)
-    return StreamingResponse(stream_backup(source, dest, lang), media_type="text/event-stream")
+    return StreamingResponse(stream_backup_wrapper(source, dest, lang), media_type="text/event-stream")
 
 @rt("/history")
 def get():
     """API to get saved path history"""
     history = load_history()
     return JSONResponse(history)
+
+@rt("/pause")
+def post():
+    """Pause backup"""
+    backup_engine.state.pause()
+    return JSONResponse({'status': 'paused'})
+
+@rt("/resume")
+def post():
+    """Resume backup"""
+    backup_engine.state.resume()
+    return JSONResponse({'status': 'running'})
+
+@rt("/stop")
+def post():
+    """Stop backup"""
+    backup_engine.state.stop()
+    return JSONResponse({'status': 'stopped'})
+
+@rt("/status")
+def get():
+    """Get backup status"""
+    return JSONResponse({
+        'is_running': backup_engine.state.is_running,
+        'is_paused': backup_engine.state.is_paused,
+        'is_stopped': backup_engine.state.is_stopped
+    })
+
+@rt("/favicon.ico")
+def get():
+    """Serve favicon"""
+    return Response(svg_camera, media_type='image/svg+xml')
 
 # === Main ===
 

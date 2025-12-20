@@ -31,3 +31,38 @@ TEST_DEST = os.path.join(BASE_DIR, "test_env", "backup_drive")
 # === History ===
 HISTORY_FILE = os.path.join(BASE_DIR, "path_history.json")
 MAX_HISTORY = 5  # 最多保存 5 条历史记录
+
+# === Advanced (Auto-Tuned) ===
+ENABLE_CHECKSUM = True         # 是否启用 xxHash 校验
+LOG_FILE = "backup.log"       
+LOG_LEVEL = "INFO"            
+
+# Dynamic Tuning
+import psutil
+import multiprocessing
+
+def get_optimal_settings():
+    # 1. CPU: Use all physical cores (up to 16)
+    cpu_count = multiprocessing.cpu_count()
+    concurrent = min(cpu_count, 16)
+    
+    # 2. RAM: Check total physical memory
+    total_ram_gb = psutil.virtual_memory().total / (1024 ** 3)
+    
+    # Buffer Size Strategy:
+    # > 32GB RAM -> 512MB Buffer
+    # > 16GB RAM -> 256MB Buffer
+    # > 8GB  RAM -> 128MB Buffer
+    # <= 8GB RAM -> 64MB Buffer
+    if total_ram_gb > 32:
+        buffer_size = 512 * 1024 * 1024
+    elif total_ram_gb > 16:
+        buffer_size = 256 * 1024 * 1024
+    elif total_ram_gb > 8:
+        buffer_size = 128 * 1024 * 1024
+    else:
+        buffer_size = 64 * 1024 * 1024
+        
+    return concurrent, buffer_size
+
+CONCURRENT_COPIES, COPY_BUFFER_SIZE = get_optimal_settings()
