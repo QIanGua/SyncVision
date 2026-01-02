@@ -1,0 +1,51 @@
+{
+  "" : {
+    "const-values" : "/Users/qianlong/Dotfiles/custom_scripts/sony_backup/safemedia-backup/build/Build/Intermediates.noindex/SafeMediaBackup.build/Release/SafeMediaBackup.build/Objects-normal/arm64/SafeMediaBackup-primary.swiftconstvalues",
+    "dependencies" : "/Users/qianlong/Dotfiles/custom_scripts/sony_backup/safemedia-backup/build/Build/Intermediates.noindex/SafeMediaBackup.build/Release/SafeMediaBackup.build/Objects-normal/arm64/SafeMediaBackup-primary.d",
+    "diagnostics" : "/Users/qianlong/Dotfiles/custom_scripts/sony_backup/safemedia-backup/build/Build/Intermediates.noindex/SafeMediaBackup.build/Release/SafeMediaBackup.build/Objects-normal/arm64/SafeMediaBackup-primary.dia",
+    "emit-module-dependencies" : "/Users/qianlong/Dotfiles/custom_scripts/sony_backup/safemedia-backup/build/Build/Intermediates.noindex/SafeMediaBackup.build/Release/SafeMediaBackup.build/Objects-normal/arm64/SafeMediaBackup-primary-emit-module.d",
+    "emit-module-diagnostics" : "/Users/qianlong/Dotfiles/custom_scripts/sony_backup/safemedia-backup/build/Build/Intermediates.noindex/SafeMediaBackup.build/Release/SafeMediaBackup.build/Objects-normal/arm64/SafeMediaBackup-primary-emit-module.dia",
+    "pch" : "/Users/qianlong/Dotfiles/custom_scripts/sony_backup/safemedia-backup/build/Build/Intermediates.noindex/SafeMediaBackup.build/Release/SafeMediaBackup.build/Objects-normal/arm64/SafeMediaBackup-primary-Bridging-header.pch",
+    "swift-dependencies" : "/Users/qianlong/Dotfiles/custom_scripts/sony_backup/safemedia-backup/build/Build/Intermediates.noindex/SafeMediaBackup.build/Release/SafeMediaBackup.build/Objects-normal/arm64/SafeMediaBackup-primary.swiftdeps"
+  },
+  "/Users/qianlong/Dotfiles/custom_scripts/sony_backup/safemedia-backup/SafeMediaBackup/Models/AppSettings.swift" : {
+    "index-unit-output-path" : "/SafeMediaBackup.build/Release/SafeMediaBackup.build/Objects-normal/arm64/AppSettings.o",
+    "llvm-bc" : "/Users/qianlong/Dotfiles/custom_scripts/sony_backup/safemedia-backup/build/Build/Intermediates.noindex/SafeMediaBackup.build/Release/SafeMediaBackup.build/Objects-normal/arm64/AppSettings.bc",
+    "object" : "/Users/qianlong/Dotfiles/custom_scripts/sony_backup/safemedia-backup/build/Build/Intermediates.noindex/SafeMediaBackup.build/Release/SafeMediaBackup.build/Objects-normal/arm64/AppSettings.o"
+  },
+  "/Users/qianlong/Dotfiles/custom_scripts/sony_backup/safemedia-backup/SafeMediaBackup/Models/MediaFile.swift" : {
+    "index-unit-output-path" : "/SafeMediaBackup.build/Release/SafeMediaBackup.build/Objects-normal/arm64/MediaFile.o",
+    "llvm-bc" : "/Users/qianlong/Dotfiles/custom_scripts/sony_backup/safemedia-backup/build/Build/Intermediates.noindex/SafeMediaBackup.build/Release/SafeMediaBackup.build/Objects-normal/arm64/MediaFile.bc",
+    "object" : "/Users/qianlong/Dotfiles/custom_scripts/sony_backup/safemedia-backup/build/Build/Intermediates.noindex/SafeMediaBackup.build/Release/SafeMediaBackup.build/Objects-normal/arm64/MediaFile.o"
+  },
+  "/Users/qianlong/Dotfiles/custom_scripts/sony_backup/safemedia-backup/SafeMediaBackup/SafeMediaBackupApp.swift" : {
+    "index-unit-output-path" : "/SafeMediaBackup.build/Release/SafeMediaBackup.build/Objects-normal/arm64/SafeMediaBackupApp.o",
+    "llvm-bc" : "/Users/qianlong/Dotfiles/custom_scripts/sony_backup/safemedia-backup/build/Build/Intermediates.noindex/SafeMediaBackup.build/Release/SafeMediaBackup.build/Objects-normal/arm64/SafeMediaBackupApp.bc",
+    "object" : "/Users/qianlong/Dotfiles/custom_scripts/sony_backup/safemedia-backup/build/Build/Intermediates.noindex/SafeMediaBackup.build/Release/SafeMediaBackup.build/Objects-normal/arm64/SafeMediaBackupApp.o"
+  },
+  "/Users/qianlong/Dotfiles/custom_scripts/sony_backup/safemedia-backup/SafeMediaBackup/Services/BackupEngine.swift" : {
+    "index-unit-output-path" : "/SafeMediaBackup.build/Release/SafeMediaBackup.build/Objects-normal/arm64/BackupEngine.o",
+    "llvm-bc" : "/Users/qianlong/Dotfiles/custom_scripts/sony_backup/safemedia-backup/build/Build/Intermediates.noindex/SafeMediaBackup.build/Release/SafeMediaBackup.build/Objects-normal/arm64/BackupEngine.bc",
+    "object" : "/Users/qianlong/Dotfiles/custom_scripts/sony_backup/safemedia-backup/build/Build/Intermediates.noindex/SafeMediaBackup.build/Release/SafeMediaBackup.build/Objects-normal/arm64/BackupEngine.o"
+  },
+  "/Users/qianlong/Dotfiles/custom_scripts/sony_backup/safemedia-backup/SafeMediaBackup/ViewModels/BackupViewModel.swift" : {
+    "index-unit-output-path" : "/SafeMediaBackup.build/Release/SafeMediaBackup.build/Objects-normal/arm64/BackupViewModel.o",
+    "llvm-bc" : "/Users/qianlong/Dotfiles/custom_scripts/sony_backup/safemedia-backup/build/Build/Intermediates.noindex/SafeMediaBackup.build/Release/SafeMediaBackup.build/Objects-normal/arm64/BackupViewModel.bc",
+    "object" : "/Users/qianlong/Dotfiles/custom_scripts/sony_backup/safemedia-backup/build/Build/Intermediates.noindex/SafeMediaBackup.build/Release/SafeMediaBackup.build/Objects-normal/arm64/BackupViewModel.o"
+  },
+  "/Users/qianlong/Dotfiles/custom_scripts/sony_backup/safemedia-backup/SafeMediaBackup/Views/MainView.swift" : {
+    "index-unit-output-path" : "/SafeMediaBackup.build/Release/SafeMediaBackup.build/Objects-normal/arm64/MainView.o",
+    "llvm-bc" : "/Users/qianlong/Dotfiles/custom_scripts/sony_backup/safemedia-backup/build/Build/Intermediates.noindex/SafeMediaBackup.build/Release/SafeMediaBackup.build/Objects-normal/arm64/MainView.bc",
+    "object" : "/Users/qianlong/Dotfiles/custom_scripts/sony_backup/safemedia-backup/build/Build/Intermediates.noindex/SafeMediaBackup.build/Release/SafeMediaBackup.build/Objects-normal/arm64/MainView.o"
+  },
+  "/Users/qianlong/Dotfiles/custom_scripts/sony_backup/safemedia-backup/SafeMediaBackup/Views/SettingsView.swift" : {
+    "index-unit-output-path" : "/SafeMediaBackup.build/Release/SafeMediaBackup.build/Objects-normal/arm64/SettingsView.o",
+    "llvm-bc" : "/Users/qianlong/Dotfiles/custom_scripts/sony_backup/safemedia-backup/build/Build/Intermediates.noindex/SafeMediaBackup.build/Release/SafeMediaBackup.build/Objects-normal/arm64/SettingsView.bc",
+    "object" : "/Users/qianlong/Dotfiles/custom_scripts/sony_backup/safemedia-backup/build/Build/Intermediates.noindex/SafeMediaBackup.build/Release/SafeMediaBackup.build/Objects-normal/arm64/SettingsView.o"
+  },
+  "/Users/qianlong/Dotfiles/custom_scripts/sony_backup/safemedia-backup/build/Build/Intermediates.noindex/SafeMediaBackup.build/Release/SafeMediaBackup.build/DerivedSources/GeneratedAssetSymbols.swift" : {
+    "index-unit-output-path" : "/SafeMediaBackup.build/Release/SafeMediaBackup.build/Objects-normal/arm64/GeneratedAssetSymbols.o",
+    "llvm-bc" : "/Users/qianlong/Dotfiles/custom_scripts/sony_backup/safemedia-backup/build/Build/Intermediates.noindex/SafeMediaBackup.build/Release/SafeMediaBackup.build/Objects-normal/arm64/GeneratedAssetSymbols.bc",
+    "object" : "/Users/qianlong/Dotfiles/custom_scripts/sony_backup/safemedia-backup/build/Build/Intermediates.noindex/SafeMediaBackup.build/Release/SafeMediaBackup.build/Objects-normal/arm64/GeneratedAssetSymbols.o"
+  }
+}
