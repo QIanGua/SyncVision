@@ -40,20 +40,32 @@ exe = EXE(
     bootloader_ignore_signals=False,
     strip=False,
     upx=True,
-    console=True,
+    console=False,  # Changed: Hide terminal window for .app bundle
     disable_windowed_traceback=False,
     argv_emulation=False,
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
+    icon='icon.icns',  # Added: macOS app icon (create from bg.png)
 )
-coll = COLLECT(
+
+# Create macOS .app bundle instead of COLLECT folder
+app = BUNDLE(
     exe,
     a.binaries,
     a.zipfiles,
     a.datas,
-    strip=False,
-    upx=True,
-    upx_exclude=[],
-    name='sony_backup',
+    name='SonyBackup.app',
+    icon='icon.icns',
+    bundle_identifier='com.sonybackup.app',
+    version='0.1.0',  # Will be updated by CI during build
+    info_plist={
+        'NSPrincipalClass': 'NSApplication',
+        'NSHighResolutionCapable': 'True',
+        'CFBundleShortVersionString': '0.1.0',
+        'CFBundleDisplayName': 'Sony Backup',
+        'CFBundleName': 'SonyBackup',
+        'LSMinimumSystemVersion': '12.0',  # macOS Monterey+ (Python 3.14 requirement)
+        'NSRequiresAquaSystemAppearance': 'False',
+    },
 )

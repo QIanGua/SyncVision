@@ -1,0 +1,112 @@
+name: Release Build
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'  # Triggers on version tags like v0.2.0
+
+jobs:
+  build-macos:
+    runs-on: macos-14  # Latest macOS runner with Apple Silicon support
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Extract version from tag
+        id: version
+        run: echo "VERSION=${GITHUB_REF#refs/tags/v}" >> $GITHUB_OUTPUT
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          cache-dependency-glob: "pyproject.toml"
+
+      - name: Set up Python
+        run: uv python install 3.14
+
+      - name: Install dependencies
+        run: uv sync --all-groups
+
+      - name: Update version in pyproject.toml
+        run: uv run python scripts/update_version.py ${{ github.ref }}
+
+      - name: Build .app bundle with PyInstaller
+        run: uv run pyinstaller sony_backup.spec --noconfirm
+
+      - name: Verify build output
+        run: |
+          ls -lh dist/
+          if [ ! -d "dist/SonyBackup.app" ]; then
+            echo "Error: SonyBackup.app not found in dist/"
+            exit 1
+          fi
+          echo "✅ SonyBackup.app built successfully"
+
+      - name: Create ZIP archive
+        run: |
+          cd dist
+          zip -r SonyBackup-${{ steps.version.outputs.VERSION }}-macOS.zip SonyBackup.app
+          cd ..
+
+      - name: Create DMG (optional)
+        run: |
+          # Create DMG for professional distribution
+          hdiutil create -volname "Sony Backup ${{ steps.version.outputs.VERSION }}" \
+            -srcfolder dist/SonyBackup.app \
+            -ov -format UDZO \
+            dist/SonyBackup-${{ steps.version.outputs.VERSION }}-macOS.dmg
+
+      - name: Generate SHA256 checksums
+        run: |
+          cd dist
+          shasum -a 256 *.dmg *.zip > checksums.txt
+          cat checksums.txt
+          cd ..
+
+      - name: Upload Release Assets
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/*.dmg
+            dist/*.zip
+            dist/checksums.txt
+          body: |
+            ## 安装方式
+
+            ### 普通用户（macOS）
+
+            **Homebrew 安装（推荐）：**
+            ```bash
+            brew tap yourusername/tap
+            brew install sony-backup
+            sony-backup
+            ```
+
+            **手动安装：**
+            1. 下载 `SonyBackup-${{ steps.version.outputs.VERSION }}-macOS.dmg`
+            2. 打开 DMG，拖动到应用程序文件夹
+            3. 双击启动（自动打开浏览器访问 http://127.0.0.1:5001）
+
+            ### 开发者
+
+            ```bash
+            git clone https://github.com/yourusername/sony-backup
+            cd sony-backup
+            git checkout v${{ steps.version.outputs.VERSION }}
+            uv sync
+            uv run python main.py
+            ```
+
+            ## 校验和验证
+
+            ```bash
+            shasum -a 256 -c checksums.txt
+            ```
+
+            ---
+
+            📋 查看 [CHANGELOG.md](CHANGELOG.md) 了解详细变更
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

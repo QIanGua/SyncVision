@@ -21,27 +21,53 @@
 
 ## 🚀 快速开始
 
-### 环境要求
+### 普通用户安装（macOS）
 
-- Python 3.11+ (推荐使用 [uv](https://github.com/astral-sh/uv))
-- macOS / Windows / Linux
-
-### 安装与运行
+#### 方式一：Homebrew 安装（推荐）
 
 ```bash
-# 1. 克隆并进入目录
-git clone <repo-url>
-cd sony_backup
+# 添加 tap 源
+brew tap yourusername/tap
 
-# 2. 同步环境与依赖
+# 安装
+brew install sony-backup
+
+# 启动服务器（自动打开浏览器）
+sony-backup
+```
+
+访问：http://127.0.0.1:5001
+
+#### 方式二：手动安装 DMG
+
+1. 从 [Releases](https://github.com/yourusername/sony-backup/releases) 下载最新 `SonyBackup-x.y.z-macOS.dmg`
+2. 打开 DMG 文件，拖动 `SonyBackup.app` 到应用程序文件夹
+3. 双击 `SonyBackup` 启动（自动打开浏览器）
+
+### 开发者安装
+
+**环境要求**
+- Python 3.14+ (必须使用 [uv](https://github.com/astral-sh/uv) 包管理器)
+- macOS / Windows / Linux
+
+**源码安装**
+
+```bash
+# 1. 克隆仓库
+git clone https://github.com/yourusername/sony-backup
+cd sony-backup
+
+# 2. 安装依赖
 uv sync
 
-# 3. 极速启动
+# 3. 启动开发服务器
 uv run python main.py
 
-# 4. 访问交互界面
+# 4. 访问界面
 open http://127.0.0.1:5001
 ```
+
+详见 [CONTRIBUTING.md](CONTRIBUTING.md) 了解开发流程
 
 ## 📸 支持的文件格式
 

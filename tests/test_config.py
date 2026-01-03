@@ -17,8 +17,8 @@ def test_dynamic_config_sanity():
 
     # Buffer size should be one of the optimized steps (industry best practices)
     possible_buffers = [
-        4 * 1024 * 1024,   # 4MB  (<=8GB RAM)
-        8 * 1024 * 1024,   # 8MB  (>8GB RAM)
+        4 * 1024 * 1024,  # 4MB  (<=8GB RAM)
+        8 * 1024 * 1024,  # 8MB  (>8GB RAM)
         12 * 1024 * 1024,  # 12MB (>16GB RAM)
         16 * 1024 * 1024,  # 16MB (>32GB RAM)
     ]

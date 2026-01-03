@@ -209,60 +209,69 @@ def get_index():
         ),
         # Completion Summary
         Div(
+            # Header: Centered donut chart and title
             Div(
                 Div(
                     Div(
-                        Div("0%", id="pct-text", cls="d-pct"),
-                        Div("Success", cls="d-sub"),
-                        cls="d-content",
-                    ),
-                    id="donut-chart",
-                    cls="donut",
-                ),
-                cls="chart-card",
-            ),
-            Div(
-                Div(NotStr(svg_check), cls="success-icon"),
-                Div("Backup Successful", cls="success-title", id="success-title"),
-                Div(
-                    "All files verified and transferred securely.",
-                    cls="success-desc",
-                    id="success-desc",
-                ),
-                Div(
-                    Div(
-                        Span(id="result-copied", cls="success-stat-val"),
-                        Div("New Files", cls="success-stat-lbl", id="new-files-lbl"),
-                        cls="success-stat",
-                    ),
-                    Div(style="width:1px; height:28px; background:rgba(255,255,255,0.1)"),
-                    Div(
-                        Span(
-                            id="result-skipped",
-                            cls="success-stat-val",
-                            style="color:var(--warn)",
+                        Div(
+                            Div("0%", id="pct-text", cls="d-pct"),
+                            Div("Success", cls="d-sub"),
+                            cls="d-content",
                         ),
-                        Div("Skipped", cls="success-stat-lbl", id="skipped-lbl"),
-                        cls="success-stat",
+                        id="donut-chart",
+                        cls="donut",
                     ),
-                    cls="success-stats",
+                    cls="chart-card",
                 ),
-                cls="success-card",
+                Div(
+                    Div(NotStr(svg_check), cls="success-icon"),
+                    Div("Backup Successful", cls="success-title", id="success-title"),
+                    Div(
+                        "All files verified and transferred securely.",
+                        cls="success-desc",
+                        id="success-desc",
+                    ),
+                    Div(cls="success-stats"),  # Keep for compatibility but hidden
+                    cls="success-card",
+                ),
+                cls="completion-header",
+            ),
+            # Stats Grid: 4 cards with statistics
+            Div(
+                Div(
+                    Div("📊", cls="result-stat-icon"),
+                    Div("0", id="result-found", cls="result-stat-val"),
+                    Div("Found", id="result-found-lbl", cls="result-stat-lbl"),
+                    cls="result-stat-card",
+                ),
+                Div(
+                    Div("✅", cls="result-stat-icon"),
+                    Div(
+                        "0", id="result-copied", cls="result-stat-val", style="color:var(--success)"
+                    ),
+                    Div("Copied", id="result-copied-lbl", cls="result-stat-lbl"),
+                    cls="result-stat-card",
+                ),
+                Div(
+                    Div("⏭️", cls="result-stat-icon"),
+                    Div("0", id="result-skipped", cls="result-stat-val", style="color:var(--warn)"),
+                    Div("Skipped", id="result-skipped-lbl", cls="result-stat-lbl"),
+                    cls="result-stat-card",
+                ),
+                Div(
+                    Div("❌", cls="result-stat-icon"),
+                    Div("0", id="result-errors", cls="result-stat-val", style="color:var(--error)"),
+                    Div("Errors", id="result-errors-lbl", cls="result-stat-lbl"),
+                    cls="result-stat-card",
+                ),
+                cls="completion-stats-grid",
             ),
             cls="completion-summary",
             id="completion-summary",
         ),
-        # Activity Log - Compact Status Bar
-        Div(
-            Span(">_", cls="log-prefix"),
-            Span("等待开始...", id="log-status", cls="log-status-text"),
-            Div(Div(cls="live-dot"), cls="live-indicator-small"),
-            cls="log-status-bar",
-            id="log-status-bar",
-        ),
         # Action Buttons
         Div(
-            Button("Reset", cls="btn", onclick="resetApp()", id="reset-btn"),
+            Button("Reset", cls="btn", onclick="resetApp()", id="reset-btn", style="display:none"),
             Button(
                 "⏸ Pause",
                 cls="btn btn-warn",

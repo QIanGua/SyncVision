@@ -102,6 +102,7 @@ class BackupEngine:
         Calculate total size with parallel stat operations
         3-5x faster than sequential for 1000+ files
         """
+
         def get_size(filepath: str) -> int:
             try:
                 return os.path.getsize(filepath)
@@ -136,8 +137,7 @@ class BackupEngine:
         def scan_dir(dirpath: str) -> List[str]:
             """Scan single directory level"""
             try:
-                return [f for f in os.listdir(dirpath)
-                        if os.path.isfile(os.path.join(dirpath, f))]
+                return [f for f in os.listdir(dirpath) if os.path.isfile(os.path.join(dirpath, f))]
             except:
                 return []
 

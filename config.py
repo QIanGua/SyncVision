@@ -80,7 +80,7 @@ def get_optimal_settings():
     else:
         buffer_size = 4 * 1024 * 1024
 
-    logger.info(f"Auto-tuned: {concurrent} workers, {buffer_size / (1024*1024):.0f}MB buffer")
+    logger.info(f"Auto-tuned: {concurrent} workers, {buffer_size / (1024 * 1024):.0f}MB buffer")
 
     return concurrent, buffer_size
 

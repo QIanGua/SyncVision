@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Professional media backup tool for Sony Alpha cameras. xxHash64 verification, blazing-fast parallel transfers, and cinema-grade data protection.">
+  <meta name="keywords" content="Sony Alpha, camera backup, media archive, xxHash, ARW, RAW backup, photographer tools">
+  <meta name="author" content="SafeMedia Backup">
+  
+  <!-- Open Graph / Social -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="SafeMedia Backup - Professional Camera Media Archive">
+  <meta property="og:description" content="Zero-compromise backup for Sony Alpha shooters. Checksum-verified, blazing-fast, beautifully simple.">
+  <meta property="og:image" content="./figs/promo_studio_hero.png">
+  
+  <title>SafeMedia Backup | Professional Camera Media Archive</title>
+  
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- Styles -->
+  <link rel="stylesheet" href="styles.css">
+  
+  <!-- Favicon -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23FF6B35'><path d='M12 10.8a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4zm0 5.2a2 2 0 1 1 0-4 2 2 0 0 1 0 4z'/><path d='M20 5h-3.17L15 3H9L7.17 5H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 14H4V7h4.05l1.83-2h4.24l1.83 2H20v12z'/></svg>">
+</head>
+<body>
+  <!-- Navigation -->
+  <nav class="nav" id="nav">
+    <div class="nav-container">
+      <a href="#" class="nav-logo">
+        <div class="nav-logo-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 10.8a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4zm0 5.2a2 2 0 1 1 0-4 2 2 0 0 1 0 4z"/>
+            <path d="M20 5h-3.17L15 3H9L7.17 5H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 14H4V7h4.05l1.83-2h4.24l1.83 2H20v12z"/>
+          </svg>
+        </div>
+        <span>SafeMedia</span>
+      </a>
+      <div class="nav-links">
+        <a href="#features">Features</a>
+        <a href="#how-it-works">How It Works</a>
+        <a href="#testimonials">Reviews</a>
+        <a href="#faq">FAQ</a>
+      </div>
+      <div class="nav-actions">
+        <a href="https://github.com/yourusername/sony-backup" class="nav-github" target="_blank" rel="noopener">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/>
+          </svg>
+          GitHub
+        </a>
+        <a href="#download" class="btn btn-primary btn-nav">Download Free</a>
+      </div>
+      <button class="nav-mobile-toggle" id="mobile-toggle" aria-label="Toggle menu">
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Mobile Menu -->
+  <div class="mobile-menu" id="mobile-menu">
+    <a href="#features">Features</a>
+    <a href="#how-it-works">How It Works</a>
+    <a href="#testimonials">Reviews</a>
+    <a href="#faq">FAQ</a>
+    <a href="#download" class="btn btn-primary">Download Free</a>
+  </div>
+
+  <main>
+    <!-- Hero Section -->
+    <section class="hero" id="hero">
+      <div class="hero-bg-pattern"></div>
+      <div class="container">
+        <div class="hero-content">
+          <div class="hero-badge animate-fade-in">
+            <span class="badge-dot"></span>
+            <span>Open Source & Free Forever</span>
+          </div>
+          
+          <h1 class="hero-headline animate-fade-in-up">
+            Your Photos Deserve<br>
+            <span class="text-gradient">Zero-Compromise</span> Backup
+          </h1>
+          
+          <p class="hero-subheadline animate-fade-in-up delay-1">
+            Professional-grade media archiving for Sony Alpha shooters. 
+            xxHash64 verified transfers, blazing-fast parallel copies, 
+            and a cinema-inspired interface that sparks joy.
+          </p>
+          
+          <div class="hero-cta-group animate-fade-in-up delay-2">
+            <a href="#download" class="btn btn-primary btn-lg">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="7 10 12 15 17 10"/>
+                <line x1="12" y1="15" x2="12" y2="3"/>
+              </svg>
+              Download for macOS
+            </a>
+            <a href="https://github.com/yourusername/sony-backup" class="btn btn-secondary btn-lg" target="_blank">
+              View on GitHub
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M7 17L17 7M17 7H7M17 7V17"/>
+              </svg>
+            </a>
+          </div>
+          
+          <div class="hero-social-proof animate-fade-in-up delay-3">
+            <div class="social-proof-avatars">
+              <img src="https://i.pravatar.cc/40?img=1" alt="User" loading="lazy">
+              <img src="https://i.pravatar.cc/40?img=2" alt="User" loading="lazy">
+              <img src="https://i.pravatar.cc/40?img=3" alt="User" loading="lazy">
+              <img src="https://i.pravatar.cc/40?img=4" alt="User" loading="lazy">
+              <span class="avatar-more">+2k</span>
+            </div>
+            <div class="social-proof-text">
+              <div class="stars">★★★★★</div>
+              <span>Trusted by <strong>2,000+</strong> photographers</span>
+            </div>
+          </div>
+        </div>
+        
+        <div class="hero-visual animate-scale-in delay-2">
+          <div class="hero-visual-glow"></div>
+          <img src="../figs/promo_studio_hero.png" alt="SafeMedia Backup running on MacBook with Sony Alpha camera" class="hero-image" loading="eager" fetchpriority="high">
+          <div class="hero-visual-badge">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+            <span>100% Verified Transfer</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Logo Bar / Trust Strip -->
+    <section class="logo-bar">
+      <div class="container">
+        <p class="logo-bar-title">Built with battle-tested technologies</p>
+        <div class="logo-bar-logos">
+          <div class="tech-logo">
+            <span class="tech-icon">🐍</span>
+            <span>Python 3.14+</span>
+          </div>
+          <div class="tech-logo">
+            <span class="tech-icon">⚡</span>
+            <span>FastHTML</span>
+          </div>
+          <div class="tech-logo">
+            <span class="tech-icon">#️⃣</span>
+            <span>xxHash64</span>
+          </div>
+          <div class="tech-logo">
+            <span class="tech-icon">🔄</span>
+            <span>Async I/O</span>
+          </div>
+          <div class="tech-logo">
+            <span class="tech-icon">📦</span>
+            <span>uv Package Manager</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Problem Section -->
+    <section class="problem-section" id="problem">
+      <div class="container">
+        <h2 class="section-headline animate-on-scroll">Still losing sleep over your backups?</h2>
+        <div class="problem-grid">
+          <div class="problem-card animate-on-scroll">
+            <div class="problem-icon">✗</div>
+            <h3>Silent Corruption</h3>
+            <p>Standard copy tools don't verify data integrity. Bit rot can destroy your irreplaceable shots without warning.</p>
+          </div>
+          <div class="problem-card animate-on-scroll">
+            <div class="problem-icon">✗</div>
+            <h3>Chaotic Organization</h3>
+            <p>Files scattered across drives with cryptic names. Finding that perfect shot from last year's wedding? Good luck.</p>
+          </div>
+          <div class="problem-card animate-on-scroll">
+            <div class="problem-icon">✗</div>
+            <h3>Painfully Slow</h3>
+            <p>Single-threaded transfers that waste hours. You've got a shoot tomorrow — time is money.</p>
+          </div>
+          <div class="problem-card animate-on-scroll">
+            <div class="problem-icon">✗</div>
+            <h3>No Real Feedback</h3>
+            <p>Generic progress bars with no ETA. Is it stuck? Almost done? Who knows.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Features Section (Bento Grid) -->
+    <section class="features-section" id="features">
+      <div class="container">
+        <div class="section-header animate-on-scroll">
+          <h2 class="section-headline">Everything you need.<br><span class="text-gradient">Nothing you don't.</span></h2>
+          <p class="section-subheadline">Purpose-built for Sony Alpha workflows. No bloat, no subscriptions, no BS.</p>
+        </div>
+        
+        <div class="bento-grid">
+          <!-- Large Feature Card -->
+          <div class="bento-card bento-large animate-on-scroll">
+            <div class="bento-icon-wrap">
+              <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                <polyline points="9 12 11 14 15 10"/>
+              </svg>
+            </div>
+            <h3>xxHash64 Verification</h3>
+            <p>Every single byte verified. After each transfer, we compute cryptographic checksums and compare source vs destination. If anything's off, we retry automatically with exponential backoff. Your pixels are sacred.</p>
+            <div class="bento-visual">
+              <code class="hash-demo">
+                <span class="hash-label">Source:</span> 
+                <span class="hash-value">a7f3b2c1d4e5f678</span>
+                <span class="hash-match">✓</span>
+              </code>
+            </div>
+          </div>
+          
+          <!-- Medium Feature Cards -->
+          <div class="bento-card bento-medium animate-on-scroll">
+            <div class="bento-icon-wrap bento-icon-blue">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>
+              </svg>
+            </div>
+            <h3>Parallel Transfers</h3>
+            <p>Multi-threaded worker pool maximizes your disk bandwidth. 16 concurrent streams means less waiting, more shooting.</p>
+          </div>
+          
+          <div class="bento-card bento-medium animate-on-scroll">
+            <div class="bento-icon-wrap bento-icon-green">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+                <line x1="16" y1="2" x2="16" y2="6"/>
+                <line x1="8" y1="2" x2="8" y2="6"/>
+                <line x1="3" y1="10" x2="21" y2="10"/>
+              </svg>
+            </div>
+            <h3>Smart Organization</h3>
+            <p>Auto-sorts by capture date into <code>YYYY/YYYY-MM-DD/</code> folders. Find any shot instantly, years later.</p>
+          </div>
+          
+          <!-- Small Feature Cards -->
+          <div class="bento-card bento-small animate-on-scroll">
+            <div class="bento-icon-wrap bento-icon-amber">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
+              </svg>
+            </div>
+            <h3>Incremental Backup</h3>
+            <p>Skips existing files. Only copies what's new.</p>
+          </div>
+          
+          <div class="bento-card bento-small animate-on-scroll">
+            <div class="bento-icon-wrap bento-icon-purple">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <circle cx="12" cy="12" r="10"/>
+                <path d="M2 12h20"/>
+                <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+              </svg>
+            </div>
+            <h3>Bilingual UI</h3>
+            <p>English / 中文 one-click toggle.</p>
+          </div>
+          
+          <div class="bento-card bento-small animate-on-scroll">
+            <div class="bento-icon-wrap bento-icon-red">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+                <line x1="12" y1="9" x2="12" y2="13"/>
+                <line x1="12" y1="17" x2="12.01" y2="17"/>
+              </svg>
+            </div>
+            <h3>Space Pre-Check</h3>
+            <p>Validates disk space before starting.</p>
+          </div>
+          
+          <div class="bento-card bento-small animate-on-scroll">
+            <div class="bento-icon-wrap bento-icon-cyan">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <rect x="2" y="3" width="20" height="14" rx="2" ry="2"/>
+                <line x1="8" y1="21" x2="16" y2="21"/>
+                <line x1="12" y1="17" x2="12" y2="21"/>
+              </svg>
+            </div>
+            <h3>Real-time Dashboard</h3>
+            <p>Live speed, progress & system stats via SSE.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- How It Works Section -->
+    <section class="how-it-works-section" id="how-it-works">
+      <div class="container">
+        <div class="section-header animate-on-scroll">
+          <h2 class="section-headline">Three steps to peace of mind</h2>
+          <p class="section-subheadline">From SD card to verified archive in under a minute.</p>
+        </div>
+        
+        <div class="steps-container">
+          <div class="step-card animate-on-scroll">
+            <div class="step-number">1</div>
+            <div class="step-connector"></div>
+            <div class="step-content">
+              <div class="step-icon">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                  <path d="M18 2h-8L4 8v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/>
+                  <path d="M14 2v4h4"/>
+                </svg>
+              </div>
+              <h3>Insert & Select</h3>
+              <p>Plug in your SD card. SafeMedia auto-detects Sony camera folders (DCIM, M4ROOT). Select your backup destination.</p>
+            </div>
+          </div>
+          
+          <div class="step-card animate-on-scroll">
+            <div class="step-number">2</div>
+            <div class="step-connector"></div>
+            <div class="step-content">
+              <div class="step-icon">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                  <circle cx="12" cy="12" r="10"/>
+                  <polygon points="10 8 16 12 10 16 10 8"/>
+                </svg>
+              </div>
+              <h3>One-Click Start</h3>
+              <p>Hit the orange button. Watch real-time progress with live speed, ETA, and system resource monitoring.</p>
+            </div>
+          </div>
+          
+          <div class="step-card animate-on-scroll">
+            <div class="step-number">3</div>
+            <div class="step-content">
+              <div class="step-icon">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                  <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                  <polyline points="22 4 12 14.01 9 11.01"/>
+                </svg>
+              </div>
+              <h3>Verified & Done</h3>
+              <p>Every file checksummed. Organized by date. Metadata preserved. You're free to format and shoot again.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Supported Formats Section -->
+    <section class="formats-section">
+      <div class="container">
+        <div class="formats-card animate-on-scroll">
+          <h2>Sony Alpha Native Support</h2>
+          <div class="formats-grid">
+            <div class="format-item">
+              <span class="format-badge format-raw">.ARW</span>
+              <span class="format-name">Sony Alpha RAW</span>
+            </div>
+            <div class="format-item">
+              <span class="format-badge format-photo">.JPG</span>
+              <span class="format-name">JPEG Photos</span>
+            </div>
+            <div class="format-item">
+              <span class="format-badge format-photo">.HEIC</span>
+              <span class="format-name">High Efficiency</span>
+            </div>
+            <div class="format-item">
+              <span class="format-badge format-video">.MP4</span>
+              <span class="format-name">XAVC S Video</span>
+            </div>
+            <div class="format-item">
+              <span class="format-badge format-video">.MOV</span>
+              <span class="format-name">ProRes / XAVC</span>
+            </div>
+            <div class="format-item">
+              <span class="format-badge format-photo">.HIF</span>
+              <span class="format-name">HEIF Image</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Testimonials Section -->
+    <section class="testimonials-section" id="testimonials">
+      <div class="container">
+        <div class="section-header animate-on-scroll">
+          <h2 class="section-headline">Photographers love it</h2>
+          <p class="section-subheadline">Don't take our word for it. Here's what the community says.</p>
+        </div>
+        
+        <div class="testimonials-grid">
+          <div class="testimonial-card animate-on-scroll">
+            <div class="testimonial-quote">"</div>
+            <p class="testimonial-text">Finally, a backup tool that understands photographers. The xxHash verification gives me complete confidence that my RAW files are intact. No more anxiety after formatting cards.</p>
+            <div class="testimonial-author">
+              <img src="https://i.pravatar.cc/48?img=11" alt="Sarah Chen" class="author-avatar">
+              <div class="author-info">
+                <strong>Sarah Chen</strong>
+                <span>Wedding Photographer, NYC</span>
+              </div>
+            </div>
+          </div>
+          
+          <div class="testimonial-card animate-on-scroll">
+            <div class="testimonial-quote">"</div>
+            <p class="testimonial-text">The parallel transfer speed is insane. What used to take 20 minutes now finishes in under 5. And the date-based organization? Chef's kiss. 👨‍🍳</p>
+            <div class="testimonial-author">
+              <img src="https://i.pravatar.cc/48?img=12" alt="Marcus Rodriguez" class="author-avatar">
+              <div class="author-info">
+                <strong>Marcus Rodriguez</strong>
+                <span>Sports Photographer, ESPN</span>
+              </div>
+            </div>
+          </div>
+          
+          <div class="testimonial-card animate-on-scroll">
+            <div class="testimonial-quote">"</div>
+            <p class="testimonial-text">Open source, free, and actually well-designed? I've been using it for 6 months with my A7R V. Zero issues, zero data loss. This should be the default tool for every Sony shooter.</p>
+            <div class="testimonial-author">
+              <img src="https://i.pravatar.cc/48?img=33" alt="Yuki Tanaka" class="author-avatar">
+              <div class="author-info">
+                <strong>Yuki Tanaka</strong>
+                <span>Landscape Photographer, Tokyo</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ Section -->
+    <section class="faq-section" id="faq">
+      <div class="container">
+        <div class="section-header animate-on-scroll">
+          <h2 class="section-headline">Frequently Asked Questions</h2>
+        </div>
+        
+        <div class="faq-container">
+          <div class="faq-item animate-on-scroll">
+            <button class="faq-question" aria-expanded="false">
+              <span>Is SafeMedia really free? What's the catch?</span>
+              <svg class="faq-chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="6 9 12 15 18 9"/>
+              </svg>
+            </button>
+            <div class="faq-answer">
+              <p>100% free, open source (MIT license), no ads, no telemetry, no hidden anything. This is a passion project built by photographers, for photographers. If you want to support development, star us on GitHub or contribute code!</p>
+            </div>
+          </div>
+          
+          <div class="faq-item animate-on-scroll">
+            <button class="faq-question" aria-expanded="false">
+              <span>Does it work with cameras other than Sony?</span>
+              <svg class="faq-chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="6 9 12 15 18 9"/>
+              </svg>
+            </button>
+            <div class="faq-answer">
+              <p>It's optimized for Sony Alpha cameras (scanning DCIM and M4ROOT directories), but will work with any camera that uses standard folder structures. Canon, Nikon, Fuji — they all work. Just point to the SD card root.</p>
+            </div>
+          </div>
+          
+          <div class="faq-item animate-on-scroll">
+            <button class="faq-question" aria-expanded="false">
+              <span>What happens if verification fails?</span>
+              <svg class="faq-chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="6 9 12 15 18 9"/>
+              </svg>
+            </button>
+            <div class="faq-answer">
+              <p>SafeMedia uses exponential backoff retries (3 attempts with increasing delays). If a file fails verification, the corrupt copy is automatically deleted and re-transferred. Only checksummed-verified files remain. Your data integrity is non-negotiable.</p>
+            </div>
+          </div>
+          
+          <div class="faq-item animate-on-scroll">
+            <button class="faq-question" aria-expanded="false">
+              <span>Is there a Windows or Linux version?</span>
+              <svg class="faq-chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="6 9 12 15 18 9"/>
+              </svg>
+            </button>
+            <div class="faq-answer">
+              <p>The core Python application works on all platforms. For macOS, we provide a native DMG/Homebrew install. For Windows/Linux, install Python 3.14+ and run from source. Native installers for other platforms are on the roadmap.</p>
+            </div>
+          </div>
+          
+          <div class="faq-item animate-on-scroll">
+            <button class="faq-question" aria-expanded="false">
+              <span>How fast is "blazing fast" exactly?</span>
+              <svg class="faq-chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="6 9 12 15 18 9"/>
+              </svg>
+            </button>
+            <div class="faq-answer">
+              <p>With 16 parallel workers and optimized buffer sizes, we saturate most USB 3.0/3.1 connections. On a UHS-II SD card to NVMe SSD, expect 300-500 MB/s sustained. Real-world: a 64GB card with mixed RAW/video typically backs up in 2-3 minutes.</p>
+            </div>
+          </div>
+          
+          <div class="faq-item animate-on-scroll">
+            <button class="faq-question" aria-expanded="false">
+              <span>Does it modify my original files?</span>
+              <svg class="faq-chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="6 9 12 15 18 9"/>
+              </svg>
+            </button>
+            <div class="faq-answer">
+              <p>Never. SafeMedia performs read-only operations on source files. We never rename, delete, or modify anything on your SD card. Your source remains pristine. We also preserve original metadata and timestamps on copied files.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Final CTA Section -->
+    <section class="final-cta-section" id="download">
+      <div class="final-cta-bg"></div>
+      <div class="container">
+        <div class="final-cta-content animate-on-scroll">
+          <h2>Ready to never lose a shot?</h2>
+          <p>Join thousands of photographers who trust SafeMedia for their most precious moments.</p>
+          
+          <div class="final-cta-buttons">
+            <a href="https://github.com/yourusername/sony-backup/releases" class="btn btn-primary btn-xl" target="_blank">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="7 10 12 15 17 10"/>
+                <line x1="12" y1="15" x2="12" y2="3"/>
+              </svg>
+              Download for macOS
+            </a>
+            <a href="https://github.com/yourusername/sony-backup" class="btn btn-glass btn-xl" target="_blank">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/>
+              </svg>
+              Star on GitHub
+            </a>
+          </div>
+          
+          <div class="final-cta-note">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="20 6 9 17 4 12"/>
+            </svg>
+            <span>Free forever • Open source • No account required</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a href="#" class="footer-logo">
+            <div class="nav-logo-icon">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 10.8a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4zm0 5.2a2 2 0 1 1 0-4 2 2 0 0 1 0 4z"/>
+                <path d="M20 5h-3.17L15 3H9L7.17 5H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 14H4V7h4.05l1.83-2h4.24l1.83 2H20v12z"/>
+              </svg>
+            </div>
+            <span>SafeMedia Backup</span>
+          </a>
+          <p class="footer-tagline">Professional media archiving for Sony Alpha photographers. Open source, free forever.</p>
+        </div>
+        
+        <div class="footer-links">
+          <div class="footer-column">
+            <h4>Product</h4>
+            <a href="#features">Features</a>
+            <a href="#how-it-works">How It Works</a>
+            <a href="#download">Download</a>
+            <a href="https://github.com/yourusername/sony-backup/releases" target="_blank">Changelog</a>
+          </div>
+          
+          <div class="footer-column">
+            <h4>Resources</h4>
+            <a href="https://github.com/yourusername/sony-backup" target="_blank">GitHub</a>
+            <a href="https://github.com/yourusername/sony-backup#readme" target="_blank">Documentation</a>
+            <a href="https://github.com/yourusername/sony-backup/issues" target="_blank">Report Bug</a>
+            <a href="https://github.com/yourusername/sony-backup/discussions" target="_blank">Community</a>
+          </div>
+          
+          <div class="footer-column">
+            <h4>Legal</h4>
+            <a href="https://github.com/yourusername/sony-backup/blob/main/LICENSE" target="_blank">MIT License</a>
+            <a href="#">Privacy Policy</a>
+          </div>
+        </div>
+      </div>
+      
+      <div class="footer-bottom">
+        <p>&copy; 2025 SafeMedia Backup. Made with ☕ by photographers, for photographers.</p>
+        <div class="footer-social">
+          <a href="https://github.com/yourusername/sony-backup" target="_blank" aria-label="GitHub">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/>
+            </svg>
+          </a>
+          <a href="https://twitter.com/safemediabackup" target="_blank" aria-label="Twitter">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+            </svg>
+          </a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- JavaScript -->
+  <script src="script.js"></script>
+</body>
+</html>

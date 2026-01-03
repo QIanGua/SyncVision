@@ -10,7 +10,18 @@ uv.lock
 .idea/
 .vscode/
 *.swp
+
+# Build artifacts
 figs
 safemedia-backup/build
 dist/
+build/
+*.dmg
+*.zip
+*.app
+
+# Logs
 backup.log
+
+# macOS
+.DS_Store
