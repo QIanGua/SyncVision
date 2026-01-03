@@ -12,15 +12,15 @@ def test_dynamic_config_sanity():
     """Verify that dynamic config returns reasonable values"""
     concurrent, buffer = get_optimal_settings()
 
-    # Concurrent copies should be at least 1 and at most 16
-    assert 1 <= concurrent <= 16
+    # Concurrent copies should be at least 2 and at most 32 (optimized range)
+    assert 2 <= concurrent <= 32
 
-    # Buffer size should be one of the defined steps
+    # Buffer size should be one of the optimized steps (industry best practices)
     possible_buffers = [
-        64 * 1024 * 1024,
-        128 * 1024 * 1024,
-        256 * 1024 * 1024,
-        512 * 1024 * 1024,
+        4 * 1024 * 1024,   # 4MB  (<=8GB RAM)
+        8 * 1024 * 1024,   # 8MB  (>8GB RAM)
+        12 * 1024 * 1024,  # 12MB (>16GB RAM)
+        16 * 1024 * 1024,  # 16MB (>32GB RAM)
     ]
     assert buffer in possible_buffers
 
