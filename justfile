@@ -83,3 +83,13 @@ run-web:
 # 测试托盘模块
 test-tray:
     uv run python -c "from tray import TrayApp; print('Tray module OK')"
+
+# === 发布 ===
+
+# 构建 .app 并创建 DMG
+release: build
+    ./create_dmg.sh
+
+# 生成应用图标
+icon:
+    uv run python create_icon.py icon.icns
