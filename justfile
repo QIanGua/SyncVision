@@ -69,3 +69,17 @@ log-clear:
 # 重置测试环境
 reset-test:
     rm -rf test_env/backup_drive/*
+
+# === 应用启动 ===
+
+# 启动带系统托盘的应用 (推荐)
+run:
+    uv run python run.py
+
+# 启动仅Web模式 (无托盘)
+run-web:
+    uv run python run.py --no-tray
+
+# 测试托盘模块
+test-tray:
+    uv run python -c "from tray import TrayApp; print('Tray module OK')"

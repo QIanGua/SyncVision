@@ -1464,3 +1464,35 @@ body.no-scroll .btn {
     display: none; /* Keep hidden to ensure content fits in viewport */
   }
 }
+
+/* ============================================
+   SD CARD DETECTION HIGHLIGHT
+   ============================================ */
+
+.input-field.highlight-detected {
+  border-color: var(--color-primary) !important;
+  box-shadow: 
+    0 0 0 3px rgba(255, 107, 53, 0.3),
+    inset 0 1px 2px rgba(0, 0, 0, 0.2);
+  animation: pulse-highlight 1.5s ease-in-out infinite;
+}
+
+@keyframes pulse-highlight {
+  0%, 100% {
+    box-shadow: 
+      0 0 0 3px rgba(255, 107, 53, 0.3),
+      inset 0 1px 2px rgba(0, 0, 0, 0.2);
+  }
+  50% {
+    box-shadow: 
+      0 0 0 6px rgba(255, 107, 53, 0.15),
+      0 0 20px rgba(255, 107, 53, 0.2),
+      inset 0 1px 2px rgba(0, 0, 0, 0.2);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .input-field.highlight-detected {
+    animation: none;
+  }
+}

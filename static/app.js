@@ -893,3 +893,51 @@ function announceToScreenReader(message, priority = 'polite') {
 document.addEventListener('DOMContentLoaded', () => {
     setupKeyboardNavigation();
 });
+
+/* ============================================
+   URL PARAMETER HANDLING (for tray integration)
+   ============================================ */
+
+// Check URL params for pre-filled source from SD card detection
+function checkUrlParams() {
+    const params = new URLSearchParams(window.location.search);
+    const source = params.get('source');
+    const dest = params.get('dest');
+    
+    if (source) {
+        const sourceInput = document.getElementById('source-input');
+        if (sourceInput) {
+            sourceInput.value = decodeURIComponent(source);
+            // Flash the input to draw attention
+            sourceInput.classList.add('highlight-detected');
+            setTimeout(() => {
+                sourceInput.classList.remove('highlight-detected');
+            }, 3000);
+        }
+    }
+    
+    if (dest) {
+        const destInput = document.getElementById('dest-input');
+        if (destInput) {
+            destInput.value = decodeURIComponent(dest);
+        }
+    }
+    
+    // Auto-start if both are provided and autostart=true
+    if (params.get('autostart') === 'true' && source) {
+        setTimeout(() => {
+            announceToScreenReader('Auto-starting backup from detected SD card');
+            startBackup();
+        }, 1000);
+    }
+    
+    // Clear URL params after processing (clean URL)
+    if (source || dest) {
+        window.history.replaceState({}, document.title, window.location.pathname);
+    }
+}
+
+// Initialize URL params check on load
+document.addEventListener('DOMContentLoaded', () => {
+    checkUrlParams();
+});
