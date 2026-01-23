@@ -1,85 +1,284 @@
 @import url("https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@300;400;500;600;700&display=swap");
 
+/* ============================================
+   DESIGN TOKENS - Three-Layer System
+   ============================================ */
+
 :root {
-  /* Cinema-inspired palette */
-  --film-orange: #FF6B35;
-  --warm-amber: #FFB830;
-  --cinema-blue: #1B4A72;
-  --film-green: #6BCF7F;
-  --error-red: #FF4757;
-  --cinema-gold: #D4A574;
+  /* === LAYER 1: Base Palette === */
 
-  /* Professional backgrounds */
-  --cinema-black: #0B0C0E;
-  --control-panel-bg: rgba(15, 18, 22, 0.98);
-  --glass-border: rgba(255, 255, 255, 0.08);
-  --panel-border: rgba(212, 165, 116, 0.12);
-  --equipment-bg: #111418;
+  /* Brand Colors - Cinema Theme */
+  --color-orange-base: #FF6B35;      /* Film Orange - Primary brand */
+  --color-amber-base: #FFB830;       /* Warm Amber - Secondary */
+  --color-gold-base: #D4A574;        /* Cinema Gold - Accent */
+  --color-blue-base: #1B4A72;        /* Cinema Blue - Balance */
 
-  /* Professional equipment colors */
-  --meter-bg: #1A1D23;
-  --indicator-glow: rgba(255, 107, 53, 0.4);
-  --precision-blue: #4A9EFF;
+  /* Neutral Palette */
+  --color-black-pure: #000000;
+  --color-black-cinema: #0B0C0E;     /* Main background */
+  --color-gray-900: #111418;         /* Equipment background */
+  --color-gray-800: #1A1D23;         /* Meter background */
+  --color-gray-700: #20232A;
+  --color-gray-400: #888888;
+  --color-gray-200: #CCCCCC;
+  --color-white-pure: #FFFFFF;
+  --color-white-soft: #E8E9EA;
 
-  /* Additional UI colors */
-  --terminal-bg: rgba(20, 23, 28, 0.95);
-  --sony-orange: #FF6B35;
-  --success: #6BCF7F;
-  --warn: #FFB830;
-  --error: #FF4757;
-}
+  /* Functional Colors */
+  --color-green-success: #6BCF7F;
+  --color-red-error: #FF4757;
+  --color-blue-info: #4A9EFF;
 
-body {
-  margin: 0;
-  min-height: 100vh;
-  font-family: "JetBrains Mono", monospace;
-  color: #E8E9EA;
-  background: var(--cinema-black);
-  display: flex;
-  justify-content: center;
-  align-items: flex-start;
-  padding: 20px;
-  box-sizing: border-box;
-  overflow-x: hidden;
-  overflow-y: auto;
-  transition: overflow 0.3s ease;
-}
+  /* === LAYER 2: Semantic Colors === */
 
-/* Disable scrolling when backup is complete */
-body.no-scroll {
-  overflow: hidden;
-  height: 100vh;
-  align-items: center;
-}
+  /* Primary Actions */
+  --color-primary: var(--color-orange-base);
+  --color-primary-hover: var(--color-amber-base);
+  --color-primary-active: #FF5520;
 
-.app-container {
-  width: calc(100vw - 40px);
-  max-width: 1400px;
-  min-height: min-content;
-  background: var(--control-panel-bg);
-  border: 2px solid var(--panel-border);
-  border-radius: 16px;
-  padding: 24px 32px;
-  box-shadow:
+  /* Status Colors */
+  --color-success: var(--color-green-success);
+  --color-warning: var(--color-amber-base);
+  --color-error: var(--color-red-error);
+  --color-info: var(--color-blue-info);
+
+  /* UI Elements */
+  --color-background: var(--color-black-cinema);
+  --color-surface: var(--color-gray-900);
+  --color-surface-raised: var(--color-gray-800);
+  --color-border: rgba(212, 165, 116, 0.12);
+  --color-border-focus: var(--color-gold-base);
+
+  /* Text */
+  --color-text-primary: var(--color-white-soft);
+  --color-text-secondary: rgba(232, 233, 234, 0.7);
+  --color-text-tertiary: rgba(232, 233, 234, 0.5);
+  --color-text-brand: var(--color-gold-base);
+
+  /* === LAYER 3: Component-Specific Colors === */
+
+  /* Stat Cards - Unified color, differentiated by icons */
+  --stat-value-color: var(--color-white-pure);
+  --stat-label-color: var(--color-text-secondary);
+  --stat-icon-default: var(--color-text-secondary);
+
+  /* Dynamic state colors (only shown when active) */
+  --stat-copied-active: var(--color-success);
+  --stat-error-active: var(--color-error);
+  --stat-skipped-active: var(--color-warning);
+
+  /* Progress */
+  --progress-bg: var(--color-gray-800);
+  --progress-fill: var(--color-primary);
+  --progress-fill-success: var(--color-success);
+
+  /* Connection Indicator */
+  --indicator-connecting: var(--color-amber-base);
+  --indicator-connected: var(--color-green-success);
+  --indicator-error: var(--color-red-error);
+  --indicator-default: var(--color-blue-info);
+
+  /* === SPACING SYSTEM === */
+
+  --spacing-unit: 4px;
+
+  /* Spacing Scale (4px base) */
+  --spacing-0: 0;
+  --spacing-1: 4px;
+  --spacing-2: 8px;
+  --spacing-3: 12px;
+  --spacing-4: 16px;
+  --spacing-5: 20px;
+  --spacing-6: 24px;
+  --spacing-8: 32px;
+  --spacing-10: 40px;
+  --spacing-12: 48px;
+  --spacing-16: 64px;
+
+  /* Semantic Spacing */
+  --spacing-xs: var(--spacing-2);
+  --spacing-sm: var(--spacing-3);
+  --spacing-md: var(--spacing-4);
+  --spacing-lg: var(--spacing-6);
+  --spacing-xl: var(--spacing-8);
+  --spacing-2xl: var(--spacing-12);
+
+  /* === TYPOGRAPHY SYSTEM === */
+
+  /* Font Families */
+  --font-display: 'Orbitron', monospace;
+  --font-body: 'JetBrains Mono', monospace;
+
+  /* Font Sizes */
+  --font-size-xs: 0.7rem;     /* 11.2px - Helper text */
+  --font-size-sm: 0.8rem;     /* 12.8px - Labels */
+  --font-size-base: 0.9rem;   /* 14.4px - Body */
+  --font-size-lg: 1.0rem;     /* 16px - Emphasis */
+  --font-size-xl: 1.2rem;     /* 19.2px - Small heading */
+  --font-size-2xl: 1.8rem;    /* 28.8px - Medium heading */
+  --font-size-3xl: 2.4rem;    /* 38.4px - Large heading */
+  --font-size-4xl: 2.8rem;    /* 44.8px - Stat display */
+
+  /* Line Heights */
+  --line-height-tight: 1.2;
+  --line-height-normal: 1.5;
+  --line-height-relaxed: 1.75;
+
+  /* Font Weights */
+  --font-weight-light: 300;
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+
+  /* === SHADOW SYSTEM === */
+
+  /* Shadow Depths */
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.1);
+  --shadow-sm: 0 2px 4px rgba(0, 0, 0, 0.15),
+               0 1px 2px rgba(0, 0, 0, 0.1);
+  --shadow-md: 0 4px 8px rgba(0, 0, 0, 0.2),
+               0 2px 4px rgba(0, 0, 0, 0.15);
+  --shadow-lg: 0 8px 16px rgba(0, 0, 0, 0.25),
+               0 4px 8px rgba(0, 0, 0, 0.2);
+  --shadow-xl: 0 15px 30px rgba(0, 0, 0, 0.4),
+               0 8px 16px rgba(0, 0, 0, 0.25);
+
+  /* Glow Effects - Cinema Style */
+  --glow-primary: 0 0 12px rgba(255, 107, 53, 0.4);
+  --glow-success: 0 0 12px rgba(107, 207, 127, 0.4);
+  --glow-error: 0 0 12px rgba(255, 71, 87, 0.4);
+  --glow-info: 0 0 12px rgba(74, 158, 255, 0.4);
+
+  /* Compound Shadow - Professional Equipment Look */
+  --shadow-container:
     0 0 30px rgba(212, 165, 116, 0.08),
     inset 0 1px 0 rgba(255, 255, 255, 0.03),
     0 15px 30px rgba(0, 0, 0, 0.4);
+
+  /* === BORDER RADIUS === */
+
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-2xl: 20px;
+  --radius-full: 9999px;
+
+  /* === ANIMATION SYSTEM === */
+
+  /* Duration */
+  --duration-instant: 0ms;
+  --duration-fast: 150ms;      /* Quick feedback (hover, focus) */
+  --duration-normal: 300ms;    /* Standard transition (fade, slide) */
+  --duration-slow: 500ms;      /* Emphasized animation (page transition) */
+
+  /* Easing Functions */
+  --ease-standard: cubic-bezier(0.4, 0.0, 0.2, 1);    /* Material Standard */
+  --ease-decelerate: cubic-bezier(0.0, 0.0, 0.2, 1);  /* Enter */
+  --ease-accelerate: cubic-bezier(0.4, 0.0, 1, 1);    /* Exit */
+  --ease-bounce: cubic-bezier(0.68, -0.55, 0.265, 1.55);
+
+  /* Semantic Durations */
+  --transition-hover: var(--duration-fast) var(--ease-standard);
+  --transition-focus: var(--duration-fast) var(--ease-standard);
+  --transition-enter: var(--duration-normal) var(--ease-decelerate);
+  --transition-exit: var(--duration-normal) var(--ease-accelerate);
+
+  /* === LEGACY COMPATIBILITY === */
+  /* Keep old variables for gradual migration */
+  --film-orange: var(--color-orange-base);
+  --warm-amber: var(--color-amber-base);
+  --cinema-blue: var(--color-blue-base);
+  --film-green: var(--color-green-success);
+  --error-red: var(--color-red-error);
+  --cinema-gold: var(--color-gold-base);
+  --cinema-black: var(--color-black-cinema);
+  --control-panel-bg: rgba(15, 18, 22, 0.98);
+  --glass-border: rgba(255, 255, 255, 0.08);
+  --panel-border: var(--color-border);
+  --equipment-bg: var(--color-surface);
+  --meter-bg: var(--color-surface-raised);
+  --indicator-glow: var(--glow-primary);
+  --precision-blue: var(--color-blue-info);
+  --terminal-bg: rgba(20, 23, 28, 0.95);
+  --sony-orange: var(--color-orange-base);
+  --success: var(--color-success);
+  --warn: var(--color-warning);
+  --error: var(--color-error);
+}
+
+/* ============================================
+   BASE STYLES
+   ============================================ */
+
+body {
+  margin: 0;
+  height: 100vh;
+  overflow: hidden;
+  font-family: var(--font-body);
+  font-size: var(--font-size-base);
+  line-height: var(--line-height-normal);
+  color: var(--color-text-primary);
+  /* Multi-layer background for depth */
+  background:
+    /* Subtle radial gradient spotlight */
+    radial-gradient(
+      ellipse 800px 600px at 50% 0%,
+      rgba(212, 165, 116, 0.03),
+      transparent 70%
+    ),
+    /* Base color */
+    var(--color-background);
+  background-attachment: fixed;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: var(--spacing-5);
+  box-sizing: border-box;
+}
+
+/* No change needed for no-scroll - body size is already fixed */
+body.no-scroll {
+  /* Size unchanged - just keep overflow hidden */
+}
+
+/* ============================================
+   LAYOUT - App Container
+   ============================================ */
+
+.app-container {
+  width: calc(100vw - var(--spacing-10));
+  max-width: 1400px;
+  height: calc(100vh - var(--spacing-10));
+  max-height: calc(100vh - var(--spacing-10));
+  background:
+    linear-gradient(
+      135deg,
+      rgba(15, 18, 22, 0.98) 0%,
+      rgba(20, 23, 28, 0.95) 100%
+    );
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  padding: var(--spacing-6) var(--spacing-8);
+  box-shadow: var(--shadow-container);
+  backdrop-filter: blur(10px);
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: var(--spacing-5);
   margin: auto;
   box-sizing: border-box;
-  overflow: visible;
-  transition: all 0.3s ease;
+  overflow-y: auto;
+  overflow-x: hidden;
+  transition: gap var(--transition-enter), padding var(--transition-enter);
 }
 
-/* Compact layout when backup is complete */
+/* Compact spacing when backup is complete - size unchanged */
 body.no-scroll .app-container {
-  height: calc(100vh - 40px);
-  max-height: calc(100vh - 40px);
-  gap: 12px;
-  padding: 16px 20px;
+  gap: var(--spacing-3);
+  padding: var(--spacing-4) var(--spacing-5);
   justify-content: space-between;
 }
 
@@ -118,6 +317,7 @@ body.no-scroll .app-container {
   padding: 20px 0 16px;
   border-bottom: 1px solid var(--panel-border);
   flex-shrink: 0;
+  min-height: 0;
   position: relative;
 }
 
@@ -125,6 +325,7 @@ body.no-scroll .app-container {
 body.no-scroll .camera-bar {
   margin-bottom: 12px;
   padding: 12px 0 10px;
+  flex-shrink: 0;
 }
 
 .brand {
@@ -218,6 +419,7 @@ body.no-scroll .brand-text p {
   gap: 24px;
   margin-bottom: 32px;
   flex-shrink: 0;
+  min-height: 0;
 }
 
 .input-card {
@@ -275,23 +477,48 @@ body.no-scroll .brand-text p {
   letter-spacing: 1px;
 }
 
+/* ============================================
+   COMPONENTS - Form Inputs
+   ============================================ */
+
 .input-field {
   width: 100%;
-  background: var(--meter-bg);
+  min-height: 48px;
+  background:
+    linear-gradient(
+      to bottom,
+      rgba(26, 29, 35, 1),
+      rgba(26, 29, 35, 0.95)
+    );
   border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 10px;
-  padding: 16px 20px;
-  color: #E8E9EA;
-  font-family: "JetBrains Mono", monospace;
-  font-size: 0.9rem;
+  border-radius: var(--radius-md);
+  padding: var(--spacing-3) var(--spacing-4);
+  color: var(--color-text-primary);
+  font-family: var(--font-body);
+  font-size: max(16px, var(--font-size-base)); /* Prevent iOS zoom */
   outline: none;
-  transition: border-color 0.2s ease;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.2);
+  transition:
+    border-color var(--transition-focus),
+    background-color var(--transition-focus),
+    box-shadow var(--transition-focus);
   box-sizing: border-box;
 }
 
 .input-field:focus {
-  border-color: var(--film-orange);
-  background: rgba(26, 29, 35, 0.9);
+  border-color: var(--color-primary);
+  background: rgba(26, 29, 35, 0.98);
+  box-shadow:
+    inset 0 1px 2px rgba(0, 0, 0, 0.2),
+    0 0 0 3px rgba(255, 107, 53, 0.15);
+}
+
+.input-card:focus-within {
+  border-color: var(--color-border-focus);
+  box-shadow:
+    var(--shadow-md),
+    0 0 0 1px rgba(212, 165, 116, 0.2);
+  transform: translateY(-2px);
 }
 
 /* Professional Equipment Meters */
@@ -300,65 +527,103 @@ body.no-scroll .brand-text p {
   grid-template-columns: repeat(4, 1fr);
   gap: 20px;
   margin-bottom: 32px;
-  flex-shrink: 0;
+  flex-shrink: 1;
+  min-height: 0;
 }
 
-/* Compact stats when backup is complete */
-body.no-scroll .stats-grid {
-  gap: 16px;
-  margin-bottom: 20px;
-}
+/* Compact stats removed - stats grid is hidden when backup is complete (see line ~722) */
 
-body.no-scroll .stat-card {
-  padding: 16px 12px;
-}
-
-body.no-scroll .stat-val {
-  font-size: 2.2rem;
-}
-
-body.no-scroll .stat-icon {
-  font-size: 1.3rem;
-  margin-bottom: 6px;
-}
+/* ============================================
+   COMPONENTS - Stat Cards
+   ============================================ */
 
 .stat-card {
-  background: var(--equipment-bg);
-  border: 1px solid var(--panel-border);
-  border-radius: 12px;
-  padding: 20px 16px;
+  background:
+    linear-gradient(
+      145deg,
+      rgba(17, 20, 24, 1) 0%,
+      rgba(20, 23, 28, 0.95) 100%
+    );
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: var(--spacing-5) var(--spacing-4);
   text-align: center;
   position: relative;
   overflow: visible;
-  transition: border-color 0.2s ease;
+  transition:
+    border-color var(--transition-hover),
+    box-shadow var(--transition-hover),
+    transform var(--transition-hover);
 }
 
 .stat-card:hover {
-  border-color: var(--cinema-gold);
+  border-color: var(--color-border-focus);
+  box-shadow:
+    var(--shadow-md),
+    0 0 0 1px rgba(212, 165, 116, 0.1);
 }
 
 .stat-icon {
-  font-size: 1.6rem;
-  margin-bottom: 8px;
+  font-size: var(--font-size-xl);
+  margin-bottom: var(--spacing-2);
+  color: var(--stat-icon-default);
+  transition: color var(--duration-normal) ease;
 }
 
 .stat-val {
-  font-family: "Orbitron", monospace;
-  font-size: 2.8rem;
-  font-weight: 700;
-  color: #ffffff;
-  margin-bottom: 4px;
-  transition: color 0.4s ease, transform 0.3s cubic-bezier(0.33, 1, 0.68, 1);
+  font-family: var(--font-display);
+  font-size: var(--font-size-4xl);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--line-height-tight);
+  color: var(--stat-value-color);
+  margin-bottom: var(--spacing-1);
+  transition:
+    color var(--duration-normal) ease,
+    transform var(--duration-normal) var(--ease-standard);
 }
 
 .stat-lbl {
-  font-family: "JetBrains Mono", monospace;
-  font-size: 0.75rem;
-  color: rgba(232, 233, 234, 0.7);
+  font-family: var(--font-body);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  color: var(--stat-label-color);
   text-transform: uppercase;
   letter-spacing: 1px;
-  margin-top: 8px;
-  font-weight: 500;
+  margin-top: var(--spacing-2);
+}
+
+/* === Dynamic State Colors === */
+
+/* Copied state - success green */
+.stat-card.has-copied .stat-val,
+.stat-card.has-copied .stat-icon {
+  color: var(--stat-copied-active);
+}
+
+/* Error state - error red */
+.stat-card.has-errors .stat-val,
+.stat-card.has-errors .stat-icon {
+  color: var(--stat-error-active);
+}
+
+/* Skipped state - warning amber */
+.stat-card.has-skipped .stat-val,
+.stat-card.has-skipped .stat-icon {
+  color: var(--stat-skipped-active);
+}
+
+/* === Update Animation === */
+.stat-val.updating {
+  animation: stat-pulse 0.4s ease;
+}
+
+@keyframes stat-pulse {
+  0%, 100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.05);
+  }
 }
 
 /* System Stats Panel Removed */
@@ -371,6 +636,7 @@ body.no-scroll .stat-icon {
   margin-bottom: 24px;
   display: none;
   flex-shrink: 0;
+  min-height: 0;
   opacity: 0;
   transform: scaleY(0.8);
   transition: opacity 0.4s cubic-bezier(0.33, 1, 0.68, 1), transform 0.4s cubic-bezier(0.33, 1, 0.68, 1);
@@ -390,13 +656,40 @@ body.no-scroll .stat-icon {
   border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
+/* ============================================
+   COMPONENTS - Progress Bar
+   ============================================ */
+
 .progress-bar-fg {
   height: 100%;
-  background: var(--film-orange);
+  background: var(--progress-fill);
   width: 0%;
-  transition: width 0.2s ease;
-  border-radius: 3px;
+  transition: width var(--duration-normal) var(--ease-standard);
+  border-radius: var(--radius-xs);
   position: relative;
+  overflow: hidden;
+}
+
+/* Shimmer effect during transfer */
+.progress-bar-fg::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.2),
+    transparent
+  );
+  animation: shimmer 2s infinite;
+}
+
+@keyframes shimmer {
+  0% { left: -100%; }
+  100% { left: 100%; }
 }
 
 .progress-meta {
@@ -424,9 +717,11 @@ body.no-scroll .stats-grid {
   border-radius: 12px;
   padding: 32px;
   margin-bottom: 14px;
-  flex-shrink: 0;
+  flex-shrink: 1;
+  flex-grow: 1;
   max-width: 100%;
-  overflow: hidden;
+  min-height: 0;
+  overflow: visible;
   opacity: 0;
   transform: scale(0.95);
   transition: opacity 0.5s cubic-bezier(0.33, 1, 0.68, 1), transform 0.5s cubic-bezier(0.33, 1, 0.68, 1);
@@ -442,6 +737,8 @@ body.no-scroll .completion-summary {
   gap: 16px;
   padding: 20px 24px;
   margin-bottom: 12px;
+  flex-shrink: 1;
+  min-height: 0;
 }
 
 /* Completion header - centered donut and title */
@@ -718,17 +1015,18 @@ body.no-scroll .result-stat-lbl {
 .btn-row {
   display: flex;
   gap: 16px;
-  margin-top: 24px;
+  margin-top: auto;
   flex-shrink: 0;
   justify-content: center;
   flex-wrap: wrap;
   max-width: 100%;
+  min-height: 56px;
 }
 
 /* Compact buttons when backup is complete */
 body.no-scroll .btn-row {
   gap: 10px;
-  margin-top: 12px;
+  flex-shrink: 0;
 }
 
 body.no-scroll .btn {
@@ -744,26 +1042,35 @@ body.no-scroll .btn {
   }
 }
 
+/* ============================================
+   COMPONENTS - Buttons
+   ============================================ */
+
 .btn {
   flex: 0 1 auto;
   min-width: 120px;
   max-width: 200px;
+  min-height: 44px;
   height: 56px;
-  background: var(--equipment-bg);
-  border: 1px solid var(--panel-border);
-  border-radius: 12px;
-  color: rgba(232, 233, 234, 0.9);
-  font-family: "JetBrains Mono", monospace;
-  font-weight: 500;
-  font-size: 0.9rem;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  color: var(--color-text-primary);
+  font-family: var(--font-body);
+  font-weight: var(--font-weight-medium);
+  font-size: var(--font-size-base);
   cursor: pointer;
-  transition: all 0.3s cubic-bezier(0.33, 1, 0.68, 1);
+  transition:
+    background-color var(--transition-hover),
+    border-color var(--transition-hover),
+    box-shadow var(--transition-hover),
+    transform var(--transition-hover);
   position: relative;
   overflow: hidden;
   text-transform: uppercase;
   letter-spacing: 1px;
   box-sizing: border-box;
-  padding: 0 16px;
+  padding: 0 var(--spacing-4);
   opacity: 1;
   transform: scale(1);
 }
@@ -774,62 +1081,81 @@ body.no-scroll .btn {
 }
 
 .btn:hover {
-  border-color: var(--cinema-gold);
-  color: #ffffff;
+  border-color: var(--color-border-focus);
+  color: var(--color-white-pure);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
 }
 
+.btn:active {
+  transform: translateY(0);
+  transition-duration: var(--duration-fast);
+}
+
+/* Primary Button - Main action */
 .btn-primary {
-  background: var(--film-orange);
-  color: var(--cinema-black);
+  background: var(--color-primary);
+  color: var(--color-black-cinema);
   border: 1px solid rgba(255, 255, 255, 0.2);
-  font-weight: 600;
-  position: relative;
+  font-weight: var(--font-weight-semibold);
+  box-shadow: var(--shadow-sm);
 }
 
 .btn-primary:hover {
-  background: var(--warm-amber);
-  color: var(--cinema-black);
+  background: var(--color-primary-hover);
+  color: var(--color-black-cinema);
+  box-shadow:
+    var(--shadow-lg),
+    0 0 0 4px rgba(255, 107, 53, 0.15);
+  transform: translateY(-2px);
 }
 
 .btn-primary:disabled {
   opacity: 0.4;
   cursor: not-allowed;
+  transform: none;
 }
 
+/* Warning Button - Pause action */
 .btn-warn {
-  background: var(--warm-amber);
-  color: var(--cinema-black);
+  background: var(--color-warning);
+  color: var(--color-black-cinema);
   border: 1px solid rgba(255, 215, 0, 0.3);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 
 .btn-warn:hover {
   background: #FFD700;
-  color: var(--cinema-black);
+  color: var(--color-black-cinema);
+  box-shadow: var(--shadow-md);
 }
 
+/* Success Button - Resume action */
 .btn-success {
-  background: var(--film-green);
-  color: var(--cinema-black);
+  background: var(--color-success);
+  color: var(--color-black-cinema);
   border: 1px solid rgba(74, 222, 128, 0.3);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 
 .btn-success:hover {
   background: #4ADE80;
-  color: var(--cinema-black);
+  color: var(--color-black-cinema);
+  box-shadow: var(--shadow-md);
 }
 
+/* Danger Button - Stop action */
 .btn-danger {
-  background: var(--error-red);
-  color: white;
+  background: var(--color-error);
+  color: var(--color-white-pure);
   border: 1px solid rgba(239, 68, 68, 0.3);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 
 .btn-danger:hover {
   background: #EF4444;
-  color: white;
+  color: var(--color-white-pure);
+  box-shadow: var(--shadow-md);
 }
 /* Verified Badge */
 .verified-badge {
@@ -844,4 +1170,297 @@ body.no-scroll .btn {
   font-size: 0.75rem;
   font-weight: 500;
   margin-left: 8px;
+}
+
+/* ============================================
+   ANIMATIONS - High Performance
+   ============================================ */
+
+/* Button Ripple Effect */
+.btn-ripple {
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.5);
+  pointer-events: none;
+  animation: ripple 0.6s var(--ease-standard);
+  will-change: transform, opacity;
+}
+
+@keyframes ripple {
+  0% {
+    transform: translate(-50%, -50%) scale(0);
+    opacity: 0.6;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(2.5);
+    opacity: 0;
+  }
+}
+
+/* ============================================
+   ACCESSIBILITY - Focus & Motion
+   ============================================ */
+
+/* Remove default outline */
+*:focus {
+  outline: none;
+}
+
+/* Custom focus ring - High contrast */
+*:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+/* Button focus */
+.btn:focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 3px;
+  box-shadow:
+    var(--shadow-md),
+    0 0 0 4px rgba(255, 107, 53, 0.2);
+}
+
+/* Input focus */
+.input-field:focus-visible {
+  border-color: var(--color-primary);
+  box-shadow:
+    inset 0 1px 2px rgba(0, 0, 0, 0.2),
+    0 0 0 3px rgba(255, 107, 53, 0.15);
+}
+
+/* Screen reader only class */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border-width: 0;
+}
+
+/* ============================================
+   ACCESSIBILITY - Reduced Motion
+   ============================================ */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  /* Keep necessary interaction feedback, but remove decorative animations */
+  .btn:hover {
+    transform: none;
+  }
+
+  .progress-bar-fg::after {
+    display: none;
+  }
+
+  .stat-val.updating {
+    animation: none;
+  }
+
+  .btn-ripple {
+    display: none;
+  }
+
+  .input-card:focus-within {
+    transform: none;
+  }
+}
+
+/* ============================================
+   TOUCH DEVICES - Optimizations
+   ============================================ */
+
+@media (hover: none) and (pointer: coarse) {
+  /* Remove hover effects on touch devices */
+  .btn:hover,
+  .stat-card:hover,
+  .input-card:hover {
+    transform: none;
+    box-shadow: var(--shadow-sm);
+  }
+
+  /* Use :active instead */
+  .btn:active {
+    transform: scale(0.98);
+  }
+}
+
+/* ============================================
+   RESPONSIVE DESIGN - Mobile First (5 Breakpoints)
+   ============================================ */
+
+/* Base: < 640px (Mobile Portrait) - Already defined above */
+
+/* Small: ≥ 640px (Mobile Landscape / Large Phone) */
+@media (min-width: 640px) {
+  .stats-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--spacing-4);
+  }
+
+  .app-container {
+    padding: var(--spacing-5);
+  }
+
+  .completion-stats-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--spacing-4);
+  }
+
+  .donut {
+    width: 120px;
+    height: 120px;
+  }
+
+  .donut::after {
+    width: 84px;
+    height: 84px;
+  }
+}
+
+/* Medium: ≥ 768px (Tablet Portrait) */
+@media (min-width: 768px) {
+  .input-row {
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--spacing-6);
+  }
+
+  .stats-grid {
+    grid-template-columns: repeat(4, 1fr);
+    gap: var(--spacing-5);
+  }
+
+  .app-container {
+    padding: var(--spacing-6) var(--spacing-8);
+  }
+
+  .brand-text h1 {
+    font-size: var(--font-size-3xl);
+  }
+
+  .btn-row {
+    gap: var(--spacing-4);
+  }
+}
+
+/* Large: ≥ 1024px (Tablet Landscape / Desktop) */
+@media (min-width: 1024px) {
+  .app-container {
+    max-width: 1200px;
+  }
+
+  .completion-header {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--spacing-8);
+  }
+
+  .completion-stats-grid {
+    grid-template-columns: repeat(4, 1fr);
+    gap: var(--spacing-5);
+  }
+
+  .donut {
+    width: 140px;
+    height: 140px;
+  }
+
+  .donut::after {
+    width: 98px;
+    height: 98px;
+  }
+
+  body.no-scroll .stats-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* Extra Large: ≥ 1280px (Large Desktop) */
+@media (min-width: 1280px) {
+  .app-container {
+    max-width: 1400px;
+  }
+
+  .stats-grid {
+    gap: var(--spacing-6);
+  }
+
+  .input-row {
+    gap: var(--spacing-8);
+  }
+}
+
+/* 2X Large: ≥ 1536px (Ultra Wide) */
+@media (min-width: 1536px) {
+  .app-container {
+    max-width: 1600px;
+  }
+
+  body {
+    padding: var(--spacing-8);
+  }
+}
+
+/* ============================================
+   RESPONSIVE - Compact Mode Adjustments
+   ============================================ */
+
+/* Compact stats removed - stats grid is hidden when backup is complete */
+
+body.no-scroll .camera-bar {
+  margin-bottom: var(--spacing-3);
+  padding: var(--spacing-3) 0;
+}
+
+body.no-scroll .completion-summary {
+  gap: var(--spacing-4);
+  padding: var(--spacing-5) var(--spacing-6);
+}
+
+body.no-scroll .btn {
+  height: 44px;
+  min-width: 90px;
+  font-size: var(--font-size-sm);
+  padding: 0 var(--spacing-2);
+}
+
+/* Tablet+ compact mode */
+@media (min-width: 768px) {
+  body.no-scroll .camera-icon {
+    width: 52px;
+    height: 52px;
+  }
+
+  body.no-scroll .camera-icon svg {
+    width: 28px;
+    height: 28px;
+  }
+
+  body.no-scroll .brand-text h1 {
+    font-size: 1.6rem;
+  }
+
+  body.no-scroll .brand-text p {
+    font-size: var(--font-size-sm);
+    margin: var(--spacing-1) 0 0 0;
+  }
+}
+
+/* Desktop compact mode - stats grid stays hidden to prevent overflow */
+@media (min-width: 1024px) {
+  body.no-scroll .stats-grid {
+    display: none; /* Keep hidden to ensure content fits in viewport */
+  }
 }

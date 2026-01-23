@@ -119,7 +119,13 @@ def get_index():
                 ),
                 cls="brand",
             ),
-            Button("中文", cls="lang-btn", id="lang-btn", onclick="toggleLang()"),
+            Button(
+                "中文",
+                cls="lang-btn",
+                id="lang-btn",
+                onclick="toggleLang()",
+                **{"aria-label": "Switch language between English and Chinese"},
+            ),
             cls="camera-bar",
         ),
         # Input Cards
@@ -130,7 +136,16 @@ def get_index():
                     Span("Source Media", cls="input-label", id="source-label"),
                     cls="input-header",
                 ),
-                Input(id="source-input", cls="input-field", value=TEST_SOURCE),
+                Input(
+                    id="source-input",
+                    cls="input-field",
+                    value=TEST_SOURCE,
+                    **{
+                        "aria-label": "Source media path",
+                        "aria-required": "true",
+                        "aria-describedby": "source-label",
+                    },
+                ),
                 cls="input-card",
             ),
             Div(
@@ -139,36 +154,76 @@ def get_index():
                     Span("Backup Drive", cls="input-label", id="dest-label"),
                     cls="input-header",
                 ),
-                Input(id="dest-input", cls="input-field", value=TEST_DEST),
+                Input(
+                    id="dest-input",
+                    cls="input-field",
+                    value=TEST_DEST,
+                    **{
+                        "aria-label": "Backup destination path",
+                        "aria-required": "true",
+                        "aria-describedby": "dest-label",
+                    },
+                ),
                 cls="input-card",
             ),
             cls="input-row",
         ),
-        # Stats Grid
+        # Stats Grid with ARIA labels
         Div(
             Div(
-                Div("📊", cls="stat-icon"),
-                Div("0", id="stat-found", cls="stat-val"),
+                Div("📊", cls="stat-icon", **{"aria-hidden": "true"}),
+                Div(
+                    "0",
+                    id="stat-found",
+                    cls="stat-val",
+                    **{"aria-live": "polite", "aria-atomic": "true"},
+                ),
                 Div("Found", id="stat-found-lbl", cls="stat-lbl"),
                 cls="stat-card found",
+                role="status",
+                **{"aria-label": "Files found counter"},
             ),
             Div(
-                Div("✅", cls="stat-icon"),
-                Div("0", id="stat-copied", cls="stat-val", style="color:var(--success)"),
+                Div("✅", cls="stat-icon", **{"aria-hidden": "true"}),
+                Div(
+                    "0",
+                    id="stat-copied",
+                    cls="stat-val",
+                    style="color:var(--success)",
+                    **{"aria-live": "polite", "aria-atomic": "true"},
+                ),
                 Div("Copied", id="stat-copied-lbl", cls="stat-lbl"),
                 cls="stat-card copied",
+                role="status",
+                **{"aria-label": "Files copied counter"},
             ),
             Div(
-                Div("⏭️", cls="stat-icon"),
-                Div("0", id="stat-skipped", cls="stat-val", style="color:var(--warn)"),
+                Div("⏭️", cls="stat-icon", **{"aria-hidden": "true"}),
+                Div(
+                    "0",
+                    id="stat-skipped",
+                    cls="stat-val",
+                    style="color:var(--warn)",
+                    **{"aria-live": "polite", "aria-atomic": "true"},
+                ),
                 Div("Skipped", id="stat-skipped-lbl", cls="stat-lbl"),
                 cls="stat-card skipped",
+                role="status",
+                **{"aria-label": "Files skipped counter"},
             ),
             Div(
-                Div("❌", cls="stat-icon"),
-                Div("0", id="stat-errors", cls="stat-val", style="color:var(--error)"),
+                Div("❌", cls="stat-icon", **{"aria-hidden": "true"}),
+                Div(
+                    "0",
+                    id="stat-errors",
+                    cls="stat-val",
+                    style="color:var(--error)",
+                    **{"aria-live": "polite", "aria-atomic": "true"},
+                ),
                 Div("Errors", id="stat-errors-lbl", cls="stat-lbl"),
                 cls="stat-card errors",
+                role="status",
+                **{"aria-label": "Files with errors counter"},
             ),
             cls="stats-grid",
         ),
@@ -190,7 +245,20 @@ def get_index():
         ),
         # Progress Area
         Div(
-            Div(Div(id="progress-fill", cls="progress-bar-fg"), cls="progress-bar-bg"),
+            Div(
+                Div(
+                    id="progress-fill",
+                    cls="progress-bar-fg",
+                    role="progressbar",
+                    **{
+                        "aria-valuenow": "0",
+                        "aria-valuemin": "0",
+                        "aria-valuemax": "100",
+                        "aria-label": "Backup progress percentage",
+                    },
+                ),
+                cls="progress-bar-bg",
+            ),
             Div(
                 Span("Transferring...", id="transfer-status"),
                 Div(
@@ -271,13 +339,21 @@ def get_index():
         ),
         # Action Buttons
         Div(
-            Button("Reset", cls="btn", onclick="resetApp()", id="reset-btn", style="display:none"),
+            Button(
+                "Reset",
+                cls="btn",
+                onclick="resetApp()",
+                id="reset-btn",
+                style="display:none",
+                **{"aria-label": "Reset backup interface to initial state"},
+            ),
             Button(
                 "⏸ Pause",
                 cls="btn btn-warn",
                 id="pause-btn",
                 onclick="pauseBackup()",
                 style="display:none",
+                **{"aria-label": "Pause backup process", "aria-pressed": "false"},
             ),
             Button(
                 "⏹ Stop",
@@ -285,12 +361,17 @@ def get_index():
                 id="stop-btn",
                 onclick="stopBackup()",
                 style="display:none",
+                **{"aria-label": "Stop backup process permanently"},
             ),
             Button(
                 "Start Backup",
                 cls="btn btn-primary",
                 id="start-btn",
                 onclick="startBackup()",
+                **{
+                    "aria-label": "Start backup process from source to destination",
+                    "aria-describedby": "source-input dest-input",
+                },
             ),
             cls="btn-row",
         ),

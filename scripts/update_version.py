@@ -3,6 +3,7 @@
 Version updater for CI builds.
 Extracts version from git tag and updates pyproject.toml
 """
+
 import os
 import re
 import sys

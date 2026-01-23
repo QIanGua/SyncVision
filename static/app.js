@@ -31,20 +31,21 @@ function initializeProfessionalInterface() {
 
 // Reset all colors to initial state
 function resetToInitialColors() {
-    // Reset stat card colors to original inline styles
+    // Remove dynamic color classes from stat cards
     const statCards = ['found', 'copied', 'skipped', 'errors'];
     statCards.forEach(k => {
+        const statCard = document.querySelector(`.stat-card.${k}`);
+        if (statCard) {
+            // Remove dynamic state classes
+            statCard.classList.remove(`has-${k}`);
+        }
+
         const statElement = document.getElementById('stat-' + k);
         if (statElement) {
-            if (k === 'copied') {
-                statElement.style.color = 'var(--success)';
-            } else if (k === 'skipped') {
-                statElement.style.color = 'var(--warn)';
-            } else if (k === 'errors') {
-                statElement.style.color = 'var(--error)';
-            } else {
-                statElement.style.color = '#ffffff'; // Default white for 'found'
-            }
+            // Remove any inline styles
+            statElement.style.color = '';
+            // Remove updating class
+            statElement.classList.remove('updating');
         }
     });
 
@@ -72,51 +73,37 @@ function resetToInitialColors() {
 
 // Professional equipment interactive effects
 function initializeProfessionalEffects() {
-    // Enhanced button interactions without glow effects
+    // High-performance button ripple effect
     document.querySelectorAll('.btn').forEach(button => {
         button.addEventListener('click', function(e) {
-            // Professional click feedback (reduced)
-            const ripple = document.createElement('div');
-            ripple.style.cssText = `
-                position: absolute;
-                border-radius: 50%;
-                background: rgba(255, 255, 255, 0.3);
-                transform: scale(0);
-                animation: ripple 0.4s linear;
-                pointer-events: none;
-            `;
-
-            const rect = this.getBoundingClientRect();
-            const size = Math.max(rect.width, rect.height);
-            ripple.style.width = ripple.style.height = size + 'px';
-            ripple.style.left = (e.clientX - rect.left - size / 2) + 'px';
-            ripple.style.top = (e.clientY - rect.top - size / 2) + 'px';
-
-            this.style.position = 'relative';
-            this.appendChild(ripple);
-
-            setTimeout(() => ripple.remove(), 400);
+            createRipple(e, this);
         });
-    });
-
-    // Remove enhanced input focus effects
-    document.querySelectorAll('.input-field').forEach(input => {
-        input.addEventListener('focus', function() {
-            // Basic focus only
-        });
-
-        input.addEventListener('blur', function() {
-            // Basic blur only
-        });
-    });
-
-    // Remove stat card hover animations
-    document.querySelectorAll('.stat-card').forEach(card => {
-        // Static cards - no hover effects
     });
 }
 
-// Enhanced professional animation for stats updates
+// High-performance ripple effect
+function createRipple(event, button) {
+    const ripple = document.createElement('span');
+    ripple.className = 'btn-ripple';
+
+    const rect = button.getBoundingClientRect();
+    const size = Math.max(rect.width, rect.height);
+    const x = event.clientX - rect.left;
+    const y = event.clientY - rect.top;
+
+    ripple.style.width = ripple.style.height = size + 'px';
+    ripple.style.left = x + 'px';
+    ripple.style.top = y + 'px';
+
+    button.appendChild(ripple);
+
+    // Use animationend event instead of setTimeout for better performance
+    ripple.addEventListener('animationend', () => {
+        ripple.remove();
+    });
+}
+
+// Enhanced professional animation for stats updates with dynamic colors
 function updateStatWithAnimation(statKey, newValue) {
     const element = document.getElementById('stat-' + statKey);
     if (!element) return;
@@ -126,8 +113,19 @@ function updateStatWithAnimation(statKey, newValue) {
 
     if (currentValue === targetValue) return;
 
-    // Professional counter animation - faster and smoother
-    const duration = 400; // Reduced from 800ms
+    // Find parent stat card
+    const statCard = element.closest('.stat-card');
+
+    // Add updating class for pulse animation
+    element.classList.add('updating');
+
+    // Add dynamic color class based on value
+    if (statCard && targetValue > 0) {
+        statCard.classList.add(`has-${statKey}`);
+    }
+
+    // Professional counter animation with ease-out-quad
+    const duration = 400;
     const startTime = performance.now();
     const startValue = currentValue;
 
@@ -135,7 +133,7 @@ function updateStatWithAnimation(statKey, newValue) {
         const elapsed = currentTime - startTime;
         const progress = Math.min(elapsed / duration, 1);
 
-        // Butter-smooth easing
+        // Ease-out-quad for smooth deceleration
         const easeProgress = 1 - Math.pow(1 - progress, 2);
         const currentAnimValue = Math.round(startValue + (targetValue - startValue) * easeProgress);
 
@@ -143,6 +141,13 @@ function updateStatWithAnimation(statKey, newValue) {
 
         if (progress < 1) {
             requestAnimationFrame(animate);
+        } else {
+            // Ensure final value is exact
+            element.textContent = targetValue;
+            // Remove updating class after animation
+            setTimeout(() => {
+                element.classList.remove('updating');
+            }, 50);
         }
     }
 
@@ -579,6 +584,10 @@ function handleSSEMessage(data) {
         case 'stat':
             // Use enhanced animated counter
             updateStatWithAnimation(data.key, data.value);
+            // Announce every 10 files copied
+            if (data.key === 'copied' && data.value % 10 === 0 && data.value > 0) {
+                announceToScreenReader(`${data.value} ${t('copied')}`);
+            }
             break;
         case 'progress':
             // Enhanced progress with professional animation
@@ -587,6 +596,8 @@ function handleSSEMessage(data) {
 
             if (progressFill) {
                 progressFill.style.width = data.percent + '%';
+                // Update aria-valuenow
+                progressFill.setAttribute('aria-valuenow', Math.round(data.percent));
             }
             if (progressCounts) {
                 progressCounts.textContent = data.current + '/' + data.total;
@@ -606,6 +617,7 @@ function handleSSEMessage(data) {
 
                 if (progressFill) {
                     progressFill.style.width = data.progress.percent + '%';
+                    progressFill.setAttribute('aria-valuenow', Math.round(data.progress.percent));
                 }
                 if (progressCounts) {
                     progressCounts.textContent = data.progress.current + '/' + data.progress.total;
@@ -614,6 +626,15 @@ function handleSSEMessage(data) {
                     speedDisplay.textContent = data.progress.speed + ' ' + t('speed');
                 }
             }
+            break;
+        case 'done':
+            announceToScreenReader(t('successTitle'), 'assertive');
+            break;
+        case 'stopped':
+            announceToScreenReader('Backup stopped', 'assertive');
+            break;
+        case 'error':
+            announceToScreenReader('Backup error occurred', 'assertive');
             break;
     }
 }
@@ -781,4 +802,94 @@ document.addEventListener('DOMContentLoaded', () => {
     
     // Initial UI update
     updateUI();
+});
+
+/* ============================================
+   KEYBOARD NAVIGATION
+   ============================================ */
+
+// Setup keyboard shortcuts
+function setupKeyboardNavigation() {
+    document.addEventListener('keydown', (e) => {
+        // Escape: Stop backup or close modal
+        if (e.key === 'Escape') {
+            if (window.currentEventSource && !backupComplete) {
+                if (confirm(t('confirmStop'))) {
+                    stopBackup();
+                }
+            }
+        }
+
+        // Space: Pause/Resume backup
+        if (e.key === ' ' && window.currentEventSource) {
+            const pauseBtn = document.getElementById('pause-btn');
+            if (pauseBtn && pauseBtn.style.display !== 'none' && 
+                !document.activeElement.classList.contains('input-field')) {
+                e.preventDefault();
+                pauseBackup();
+            }
+        }
+
+        // Ctrl/Cmd + Enter: Start backup
+        if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+            const startBtn = document.getElementById('start-btn');
+            if (startBtn && !startBtn.disabled && startBtn.style.display !== 'none') {
+                e.preventDefault();
+                startBackup();
+            }
+        }
+
+        // Tab: Trap focus in modal during completion
+        if (e.key === 'Tab' && document.body.classList.contains('no-scroll')) {
+            handleModalTab(e);
+        }
+    });
+}
+
+// Handle Tab key in modal
+function handleModalTab(e) {
+    const modal = document.getElementById('completion-summary');
+    if (!modal || modal.style.display === 'none') return;
+
+    const focusableElements = modal.querySelectorAll(
+        'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+    );
+
+    if (focusableElements.length === 0) return;
+
+    const firstElement = focusableElements[0];
+    const lastElement = focusableElements[focusableElements.length - 1];
+
+    if (e.shiftKey && document.activeElement === firstElement) {
+        e.preventDefault();
+        lastElement.focus();
+    } else if (!e.shiftKey && document.activeElement === lastElement) {
+        e.preventDefault();
+        firstElement.focus();
+    }
+}
+
+/* ============================================
+   SCREEN READER ANNOUNCEMENTS
+   ============================================ */
+
+// Announce to screen reader
+function announceToScreenReader(message, priority = 'polite') {
+    const announcement = document.createElement('div');
+    announcement.setAttribute('role', 'status');
+    announcement.setAttribute('aria-live', priority);
+    announcement.setAttribute('aria-atomic', 'true');
+    announcement.classList.add('sr-only');
+    announcement.textContent = message;
+
+    document.body.appendChild(announcement);
+
+    setTimeout(() => {
+        announcement.remove();
+    }, 1000);
+}
+
+// Initialize keyboard navigation on load
+document.addEventListener('DOMContentLoaded', () => {
+    setupKeyboardNavigation();
 });
