@@ -3,12 +3,18 @@
 Sony Alpha Backup - Application Entry Point
 
 Usage:
-    python run.py          # Start with system tray (recommended)
+    python run.py          # Start with system tray + auto-open browser
     python run.py --no-tray  # Start web server only (legacy mode)
     python run.py --help     # Show help
 """
 
 import argparse
+import sys
+
+
+def is_packaged():
+    """Check if running as a PyInstaller bundle."""
+    return getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS")
 
 
 def main():
@@ -41,55 +47,79 @@ Examples:
 
         config.PORT = args.port
 
+    # When packaged, always open browser on start for better UX
+    auto_open_browser = not args.no_browser
+
     if args.no_tray:
-        # Legacy mode: just run the web server
-        print("Starting in web-only mode...")
-        import webbrowser
-        import threading
-        import uvicorn
-        from main import app
-        from config import HOST, PORT
+        run_web_only(auto_open_browser)
+    else:
+        run_with_tray(auto_open_browser)
 
-        if not args.no_browser:
 
-            def open_browser():
+def run_web_only(open_browser: bool):
+    """Run in web-only mode without system tray."""
+    import webbrowser
+    import threading
+    import uvicorn
+    from main import app
+    from config import HOST, PORT
+
+    print(f"Starting Sony Backup at http://127.0.0.1:{PORT}")
+
+    if open_browser:
+
+        def delayed_open():
+            import time
+
+            time.sleep(1.5)
+            webbrowser.open(f"http://127.0.0.1:{PORT}")
+
+        threading.Thread(target=delayed_open, daemon=True).start()
+
+    uvicorn.run(app, host=HOST, port=PORT, log_level="warning")
+
+
+def run_with_tray(open_browser: bool):
+    """Run with system tray and SD card detection."""
+    try:
+        from tray import TrayApp, TRAY_AVAILABLE
+
+        if not TRAY_AVAILABLE:
+            print("System tray not available, falling back to web-only mode...")
+            run_web_only(open_browser)
+            return
+
+        print("Starting Sony Backup with system tray...")
+
+        # Create tray app
+        app = TrayApp()
+
+        # For packaged app or explicit request, open browser immediately
+        if open_browser:
+            import webbrowser
+            import threading
+            from config import PORT
+
+            def delayed_open():
                 import time
 
-                time.sleep(1)
+                time.sleep(2)  # Wait for server to start
                 webbrowser.open(f"http://127.0.0.1:{PORT}")
+                # Also send a notification
+                app.notify(
+                    title="Sony Backup Started",
+                    message="Browser opened. Look for camera icon in menu bar.",
+                )
 
-            threading.Thread(target=open_browser, daemon=True).start()
+            threading.Thread(target=delayed_open, daemon=True).start()
 
-        print(f"Server running at http://127.0.0.1:{PORT}")
-        uvicorn.run(app, host=HOST, port=PORT)
-    else:
-        # Tray mode with SD card detection
-        print("Starting with system tray...")
-        try:
-            from tray import run_tray_app
+        # Run tray app (this starts the server too)
+        app.run(start_server=True)
 
-            run_tray_app()
-        except ImportError as e:
-            print(f"Tray dependencies not available: {e}")
-            print("Falling back to web-only mode...")
-            # Fallback
-            import webbrowser
-            import uvicorn
-            from main import app
-            from config import HOST, PORT
-
-            if not args.no_browser:
-                import threading
-
-                def open_browser():
-                    import time
-
-                    time.sleep(1)
-                    webbrowser.open(f"http://127.0.0.1:{PORT}")
-
-                threading.Thread(target=open_browser, daemon=True).start()
-
-            uvicorn.run(app, host=HOST, port=PORT)
+    except Exception as e:
+        print(f"Error starting tray: {e}")
+        print("Falling back to web-only mode...")
+        run_web_only(open_browser)
 
 
 if __name__ == "__main__":

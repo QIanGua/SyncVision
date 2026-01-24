@@ -14,6 +14,7 @@ dependencies = [
     "pillow>=12.1.0",
     "watchdog>=6.0.0",
     "plyer>=2.1.0",
+    "pyobjus>=1.2.4",
 ]
 
 [dependency-groups]

@@ -13,7 +13,7 @@ block_cipher = None
 PROJECT_ROOT = Path(SPECPATH)
 
 a = Analysis(
-    ['run.py'],  # New entry point with tray support
+    ['run.py'],  # Entry point with tray support
     pathex=[str(PROJECT_ROOT)],
     binaries=[],
     datas=[
@@ -45,19 +45,20 @@ a = Analysis(
         'monsterui.all',
         # System tray
         'pystray',
-        'pystray._darwin',  # macOS backend
+        'pystray._darwin',
         'PIL',
         'PIL.Image',
         'PIL.ImageDraw',
-        # Notifications
+        # Notifications - pyobjus for macOS
         'plyer',
         'plyer.platforms.macosx.notification',
+        'pyobjus',
+        'pyobjus.dylib_manager',
         # Filesystem monitoring
         'watchdog',
         'watchdog.observers',
         'watchdog.events',
         # PyObjC (macOS)
-        'pyobjc',
         'objc',
         'Foundation',
         'AppKit',
@@ -100,7 +101,7 @@ exe = EXE(
     bootloader_ignore_signals=False,
     strip=False,
     upx=True,
-    console=False,  # No terminal window
+    console=False,
     disable_windowed_traceback=False,
     argv_emulation=False,
     target_arch=None,
@@ -130,8 +131,8 @@ app = BUNDLE(
         'CFBundlePackageType': 'APPL',
         'CFBundleSignature': '????',
         'LSMinimumSystemVersion': '12.0',
-        'NSRequiresAquaSystemAppearance': False,  # Support dark mode
-        'LSUIElement': False,  # Show in dock (can be True for menu-bar-only)
+        'NSRequiresAquaSystemAppearance': False,
+        'LSUIElement': False,
         'NSAppleEventsUsageDescription': 'Sony Backup needs to control browsers to open the UI.',
         'NSRemovableVolumesUsageDescription': 'Sony Backup needs access to removable volumes to detect SD cards.',
     },
