@@ -88,8 +88,9 @@ test-tray:
 
 # 构建 .app 并创建 DMG
 release: build
-    ./create_dmg.sh
+    ./scripts/create_dmg.sh
 
 # 生成应用图标
 icon:
-    uv run python create_icon.py icon.icns
+    uv run python scripts/create_icon.py assets/branding/icon.icns
+

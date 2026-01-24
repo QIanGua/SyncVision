@@ -25,7 +25,7 @@ just dev
 # OR: uv run python main.py
 
 # Generate test data environment
-uv run python create_test_data.py
+uv run python scripts/create_test_data.py
 ```
 
 ### Testing & Quality Assurance
@@ -81,9 +81,14 @@ main.py          # FastHTML web server with SSE routes
 engine.py        # Core backup engine with async worker pool
 config.py        # Dynamic configuration with hardware auto-tuning
 lang.py          # i18n support (EN/CN language switching)
+run.py           # Multi-mode entry point (Web/Tray)
+assets/          # Brand assets (icons, backgrounds)
+docs/            # Documentation and archived projects
+scripts/         # Utility and automation scripts
 static/
 ├── app.js       # Frontend SSE client with real-time UI updates
 └── styles.css   # Camera-themed UI with glassmorphism design
+sony-backup-tauri/ # Next-gen Tauri desktop application
 tests/           # pytest unit tests
 ```
 
