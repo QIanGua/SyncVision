@@ -157,6 +157,61 @@ function App() {
     addLog(t.stop, "warn");
   };
 
+  const getFriendlyName = (path: string) => {
+    if (!path) return "";
+    // macOS / Linux volume convention
+    if (path.startsWith("/Volumes/")) return path.replace("/Volumes/", "");
+    if (path.startsWith("/run/media/")) return path.split("/").pop() || path;
+    // Windows drive convention (e.g. D:\)
+    if (path.match(/^[A-Z]:\\/)) {
+      return `Drive ${path.substring(0, 1)}`;
+    }
+    // Fallback to last path segment
+    const parts = path.split(/[/\\]/).filter(p => p);
+    return parts.length > 0 ? parts[parts.length - 1] : path;
+  };
+
+  const CircularProgress = ({ percent, size = 160, strokeWidth = 12 }: { percent: number, size?: number, strokeWidth?: number }) => {
+    const radius = (size - strokeWidth) / 2;
+    const circumference = radius * 2 * Math.PI;
+    const offset = circumference - (percent / 100) * circumference;
+
+    return (
+      <div className="relative flex items-center justify-center group" style={{ width: size, height: size }}>
+        {/* Outer Glow */}
+        <div className={`absolute inset-0 bg-brand/20 blur-3xl rounded-full transition-opacity duration-1000 ${percent > 0 ? 'opacity-50' : 'opacity-0'}`}></div>
+        
+        <svg className="transform -rotate-90 w-full h-full relative z-10 drop-shadow-2xl">
+          <circle
+            cx={size / 2}
+            cy={size / 2}
+            r={radius}
+            stroke="currentColor"
+            strokeWidth={strokeWidth}
+            fill="transparent"
+            className="text-white/5"
+          />
+          <circle
+            cx={size / 2}
+            cy={size / 2}
+            r={radius}
+            stroke="currentColor"
+            strokeWidth={strokeWidth}
+            fill="transparent"
+            strokeDasharray={circumference}
+            strokeDashoffset={offset}
+            strokeLinecap="round"
+            className="text-brand transition-all duration-500 ease-out shadow-[0_0_20px_rgba(255,107,53,0.5)]"
+          />
+        </svg>
+        <div className="absolute flex flex-col items-center z-20">
+          <span className="text-5xl font-lcd font-black text-brand drop-shadow-md">{Math.round(percent)}</span>
+          <span className="text-xs font-bold text-brand/50 uppercase tracking-widest">%</span>
+        </div>
+      </div>
+    );
+  };
+
   const segments = useMemo(() => {
     const total = 40;
     const activeCount = Math.floor(((progress?.percent || 0) / 100) * total);
@@ -178,7 +233,7 @@ function App() {
             <h1 className="text-2xl font-black tracking-tighter leading-none mb-1.5 flex items-center gap-2">
               <span className="text-brand">SONY</span>
               <span className="text-white/90">ALPHA</span>
-              <span className="font-light text-white/30 italic px-2 py-0.5 border border-white/10 rounded-lg text-xs leading-none tracking-widest ml-1">OFFLOAD</span>
+              <span className="font-bold text-brand italic px-2 py-0.5 bg-brand/10 border border-brand/20 rounded-lg text-xs leading-none tracking-widest ml-1 shadow-[0_0_10px_rgba(255,107,53,0.2)]">OFFLOAD</span>
             </h1>
             <div className="flex items-center gap-3 text-[10px] font-bold text-white/40 uppercase tracking-[0.25em] leading-none">
               <ShieldCheck size={11} className="text-brand brand-glow" />
@@ -244,12 +299,12 @@ function App() {
                 </div>
                 <div className="relative group">
                   <div className="absolute inset-0 bg-brand/5 rounded-2xl blur-md opacity-0 group-hover:opacity-100 transition-opacity"></div>
-                  <input 
-                    value={source}
-                    readOnly
-                    placeholder={t.sourcePlaceholder}
-                    className="relative w-full bg-black/50 border border-white/10 rounded-2xl py-4.5 pl-6 pr-16 text-sm font-bold outline-none focus:border-brand/50 transition-all shadow-[inset_0_2px_10px_rgba(0,0,0,0.5)] placeholder:text-white/5"
-                  />
+                  <div className="relative w-full bg-black/50 border border-white/10 rounded-2xl py-3 pl-4 pr-16 text-sm font-bold outline-none focus-within:border-brand/50 transition-all shadow-[inset_0_2px_10px_rgba(0,0,0,0.5)]">
+                    <div className="flex flex-col">
+                       <span className={`text-sm ${source ? 'text-white' : 'text-white/30'}`}>{source ? getFriendlyName(source) : t.sourcePlaceholder}</span>
+                       {source && <span className="text-[10px] text-white/30 font-mono truncate">{source}</span>}
+                    </div>
+                  </div>
                   <button 
                     onClick={selectSource}
                     disabled={isRunning}
@@ -275,12 +330,12 @@ function App() {
                 </div>
                 <div className="relative group">
                   <div className="absolute inset-0 bg-blue-500/5 rounded-2xl blur-md opacity-0 group-hover:opacity-100 transition-opacity"></div>
-                  <input 
-                    value={dest}
-                    readOnly
-                    placeholder={t.destPlaceholder}
-                    className="relative w-full bg-black/50 border border-white/10 rounded-2xl py-4.5 pl-6 pr-16 text-sm font-bold outline-none focus:border-blue-500/50 transition-all shadow-[inset_0_2px_10px_rgba(0,0,0,0.5)] placeholder:text-white/5"
-                  />
+                  <div className="relative w-full bg-black/50 border border-white/10 rounded-2xl py-3 pl-4 pr-16 text-sm font-bold outline-none focus-within:border-blue-500/50 transition-all shadow-[inset_0_2px_10px_rgba(0,0,0,0.5)]">
+                    <div className="flex flex-col">
+                       <span className={`text-sm ${dest ? 'text-white' : 'text-white/30'}`}>{dest ? getFriendlyName(dest) : t.destPlaceholder}</span>
+                       {dest && <span className="text-[10px] text-white/30 font-mono truncate">{dest}</span>}
+                    </div>
+                  </div>
                   <button 
                     onClick={selectDest}
                     disabled={isRunning}
@@ -297,8 +352,9 @@ function App() {
                 <button 
                   onClick={startBackup}
                   disabled={!source || !dest}
-                  className="flex-1 bg-gradient-to-br from-brand to-brand-dark disabled:grayscale disabled:opacity-30 text-white font-black py-5 rounded-[1.5rem] shadow-[0_20px_40px_-15px_rgba(255,107,53,0.4)] transition-all hover:scale-[1.02] active:scale-95 flex items-center justify-center gap-4 uppercase tracking-widest text-sm border-t border-white/20"
+                  className="flex-1 bg-gradient-to-br from-brand to-brand-dark disabled:grayscale disabled:opacity-30 text-white font-black py-5 rounded-[1.5rem] shadow-[0_20px_40px_-15px_rgba(255,107,53,0.4)] transition-all hover:scale-[1.02] active:scale-95 flex items-center justify-center gap-4 uppercase tracking-widest text-sm border-t border-white/20 group relative overflow-hidden"
                 >
+                  <div className="absolute inset-0 bg-white/20 skew-x-12 -translate-x-full group-hover:animate-[shimmer-fx_1s_infinite]"></div>
                   <Play size={24} fill="currentColor" />
                   {t.start}
                 </button>
@@ -336,32 +392,32 @@ function App() {
             </div>
             <div className="glass-panel rounded-[2rem] p-6 flex flex-col justify-between group hover:border-green-500/30 transition-all duration-500 hover:translate-y--1">
               <div className="flex justify-between items-start">
-                <div className="p-3 rounded-2xl bg-green-500/10 text-green-500"><CheckCircle2 size={22} strokeWidth={2.5} /></div>
+                <div className={`p-3 rounded-2xl ${stats.copied > 0 ? "bg-green-500/20 text-green-400" : "bg-white/5 text-white/20"} transition-colors`}><CheckCircle2 size={22} strokeWidth={2.5} /></div>
                 <div className="w-8 h-1 bg-white/10 rounded-full mt-3"></div>
               </div>
               <div>
                 <p className="text-[10px] font-black text-white/30 uppercase tracking-[0.2em] mb-2">{t.copied}</p>
-                <p className="text-3xl font-lcd font-black tabular-nums leading-none text-green-400">{stats.copied.toString().padStart(2, '0')}</p>
+                <p className={`text-3xl font-lcd font-black tabular-nums leading-none ${stats.copied > 0 ? "text-green-400" : "text-white/20"} transition-colors`}>{stats.copied.toString().padStart(2, '0')}</p>
               </div>
             </div>
             <div className="glass-panel rounded-[2rem] p-6 flex flex-col justify-between group hover:border-yellow-500/30 transition-all duration-500 hover:translate-y--1">
               <div className="flex justify-between items-start">
-                <div className="p-3 rounded-2xl bg-yellow-500/10 text-yellow-500"><Clock size={22} strokeWidth={2.5} /></div>
+                <div className={`p-3 rounded-2xl ${stats.skipped > 0 ? "bg-yellow-500/20 text-yellow-400" : "bg-white/5 text-white/20"} transition-colors`}><Clock size={22} strokeWidth={2.5} /></div>
                 <div className="w-8 h-1 bg-white/10 rounded-full mt-3"></div>
               </div>
               <div>
                 <p className="text-[10px] font-black text-white/30 uppercase tracking-[0.2em] mb-2">{t.skipped}</p>
-                <p className="text-3xl font-lcd font-black tabular-nums leading-none text-yellow-400">{stats.skipped.toString().padStart(2, '0')}</p>
+                <p className={`text-3xl font-lcd font-black tabular-nums leading-none ${stats.skipped > 0 ? "text-yellow-400" : "text-white/20"} transition-colors`}>{stats.skipped.toString().padStart(2, '0')}</p>
               </div>
             </div>
             <div className="glass-panel rounded-[2rem] p-6 flex flex-col justify-between group hover:border-red-500/30 transition-all duration-500 hover:translate-y--1">
               <div className="flex justify-between items-start">
-                <div className="p-3 rounded-2xl bg-red-500/10 text-red-500"><AlertCircle size={22} strokeWidth={2.5} /></div>
+                <div className={`p-3 rounded-2xl ${stats.errors > 0 ? "bg-red-500/20 text-red-500 animate-pulse" : "bg-white/5 text-white/20"} transition-colors`}><AlertCircle size={22} strokeWidth={2.5} /></div>
                 <div className="w-8 h-1 bg-white/10 rounded-full mt-3"></div>
               </div>
               <div>
                 <p className="text-[10px] font-black text-white/30 uppercase tracking-[0.2em] mb-2">{t.errors}</p>
-                <p className="text-3xl font-lcd font-black tabular-nums leading-none text-red-400">{stats.errors.toString().padStart(2, '0')}</p>
+                <p className={`text-3xl font-lcd font-black tabular-nums leading-none ${stats.errors > 0 ? "text-red-400" : "text-white/20"} transition-colors`}>{stats.errors.toString().padStart(2, '0')}</p>
               </div>
             </div>
           </section>
@@ -375,6 +431,13 @@ function App() {
                 <Camera size={400} className="group-hover:text-brand transition-colors duration-1000" />
              </div>
              
+             {/* Circular Progress (Centered when running) */}
+             {isRunning && (
+                <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-0 opacity-100 transition-opacity duration-1000 scale-125">
+                   <CircularProgress percent={progress?.percent || 0} size={280} strokeWidth={16} />
+                </div>
+             )}
+
              <div className="flex justify-between items-start z-10 relative">
                 <div className="space-y-4">
                   <div className="flex items-center gap-3">
@@ -389,28 +452,35 @@ function App() {
                   </div>
                   
                   <div className="space-y-1">
-                    <h2 className="text-4xl font-black tracking-tighter max-w-[600px] truncate leading-tight text-white drop-shadow-lg">
+                    <h2 className="text-4xl font-black tracking-tighter max-w-[600px] truncate leading-tight text-white drop-shadow-lg min-h-[5rem]">
                       {progress?.file_name ? (
                         <div className="flex items-center gap-4">
                           <Activity className="text-brand shrink-0 animate-pulse" size={32} />
                           <span>{progress.file_name}</span>
                         </div>
                       ) : (
-                        <span className="text-white/10 italic font-medium tracking-normal">{t.noMedia}</span>
+                        <div className="flex flex-col gap-1">
+                           <span className="text-white/30 italic font-medium tracking-normal text-xl">{t.noMedia}</span>
+                           {!isRunning && (
+                             <span className="text-xs font-bold text-brand/60 uppercase tracking-widest flex items-center gap-2">
+                               <Play size={10} fill="currentColor" /> {lang === 'cn' ? "请在左侧选择设备并开始" : "Select Source & Dest to Start"}
+                             </span>
+                           )}
+                        </div>
                       )}
                     </h2>
-                    <p className="text-[10px] font-bold text-white/20 uppercase tracking-[0.2em] ml-1">Current Transaction Hash: SHA-256 / xxH64</p>
+                    {isRunning && <p className="text-[10px] font-bold text-white/20 uppercase tracking-[0.2em] ml-1">Current Transaction Hash: SHA-256 / xxH64</p>}
                   </div>
                 </div>
                 
-                <div className="text-right flex flex-col items-end gap-3">
-                   <div className="btn-machined rounded-3xl px-8 py-5 shadow-2xl border-white/10 group">
+                <div className="text-right flex flex-col items-end gap-3 z-20">
+                   <div className="btn-machined rounded-3xl px-8 py-5 shadow-2xl border-white/10 group backdrop-blur-md bg-black/40">
                      <p className="text-5xl font-lcd font-black text-brand tabular-nums leading-none tracking-tighter flex items-baseline gap-2">
                        {progress?.speed.toFixed(1) || "00.0"} 
                        <span className="text-xs font-black opacity-30 tracking-widest">{t.speed}</span>
                      </p>
                    </div>
-                   <div className="flex items-center gap-4 px-4 py-2 rounded-xl bg-white/5 border border-white/5">
+                   <div className="flex items-center gap-4 px-4 py-2 rounded-xl bg-white/5 border border-white/5 backdrop-blur-sm">
                       <Layers size={14} className="text-white/20" />
                       <p className="text-[11px] font-black text-white/50 uppercase tracking-[0.2em]">
                         {progress?.current || 0} <span className="text-brand/40 font-light mx-1">{t.of}</span> {progress?.total || 0} <span className="text-white/30 ml-1">{t.assets}</span>
