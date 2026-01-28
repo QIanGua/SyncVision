@@ -4,9 +4,10 @@ mod detector;
 
 use std::path::{PathBuf};
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
+use tokio::sync::Semaphore;
 use tauri::{AppHandle, Manager, Emitter, State, async_runtime};
-use crate::engine::{scan_files, copy_file_with_checksum, Stats, ProgressUpdate};
+use crate::engine::{scan_files, copy_file_with_retry, Stats, ProgressUpdate, get_total_size, get_free_space};
 use crate::detector::SDCardDetector;
 use sysinfo::{System};
 use serde::Serialize;
@@ -75,6 +76,16 @@ async fn start_backup(
         let files = scan_files(&source_path);
         let total = files.len() as u32;
         
+        // Pre-flight check: Disk space
+        let total_size = get_total_size(&files);
+        let free_space = get_free_space(&dest_path);
+        
+        if free_space < total_size {
+             let _ = app.emit("backup-error", format!("Insufficient space. Required: {:.2} GB, Available: {:.2} GB", total_size as f64 / 1024.0 / 1024.0 / 1024.0, free_space as f64 / 1024.0 / 1024.0 / 1024.0));
+             let _ = app.emit("backup-finished", ());
+             return;
+        }
+
         let _ = app.emit("backup-stats", Stats {
             found: total,
             copied: 0,
@@ -82,12 +93,19 @@ async fn start_backup(
             errors: 0,
         });
         
-        let mut copied = 0;
-        let mut skipped = 0;
-        let mut errors = 0;
-        let mut transferred_bytes = 0;
+        let copied = Arc::new(AtomicU32::new(0));
+        let skipped = Arc::new(AtomicU32::new(0));
+        let errors = Arc::new(AtomicU32::new(0));
+        let transferred_bytes = Arc::new(AtomicU64::new(0));
         let start_time = std::time::Instant::now();
         
+        // Limit concurrency to number of logical cores
+        let max_threads = std::thread::available_parallelism()
+            .map(|n| n.get())
+            .unwrap_or(4);
+        let semaphore = Arc::new(Semaphore::new(max_threads));
+        let mut tasks = Vec::new();
+
         for file in files {
             if stop_flag.load(Ordering::SeqCst) {
                 break;
@@ -97,64 +115,110 @@ async fn start_backup(
                 tokio::time::sleep(std::time::Duration::from_millis(500)).await;
             }
             
-            let file_name = file.file_name().unwrap_or_default().to_string_lossy().to_string();
+            // Acquire permit to limit concurrency
+            let permit = match semaphore.clone().acquire_owned().await {
+                Ok(p) => p,
+                Err(_) => break,
+            };
+
+            let app = app.clone();
+            let dest_path = dest_path.clone();
+            let copied = copied.clone();
+            let skipped = skipped.clone();
+            let errors = errors.clone();
+            let transferred_bytes = transferred_bytes.clone();
+            let stop_flag = stop_flag.clone();
             
-            if let Ok(metadata) = std::fs::metadata(&file) {
-                let created: chrono::DateTime<chrono::Local> = metadata.created()
-                    .or_else(|_| metadata.modified())
-                    .unwrap_or_else(|_| std::time::SystemTime::now())
-                    .into();
+            let task = tokio::spawn(async move {
+                // Check stop flag again inside task
+                if stop_flag.load(Ordering::SeqCst) {
+                    drop(permit);
+                    return;
+                }
+
+                let file_name = file.file_name().unwrap_or_default().to_string_lossy().to_string();
+                let mut status_msg = String::new();
+                let mut update_needed = false;
+            
+                if let Ok(metadata) = std::fs::metadata(&file) {
+                    let created: chrono::DateTime<chrono::Local> = metadata.created()
+                        .or_else(|_| metadata.modified())
+                        .unwrap_or_else(|_| std::time::SystemTime::now())
+                        .into();
+                        
+                    let target_dir = dest_path
+                        .join(created.format("%Y").to_string())
+                        .join(created.format("%Y-%m-%d").to_string());
+                    let target_path = target_dir.join(&file_name);
                     
-                let target_dir = dest_path
-                    .join(created.format("%Y").to_string())
-                    .join(created.format("%Y-%m-%d").to_string());
-                let target_path = target_dir.join(&file_name);
-                
-                let mut should_copy = true;
-                if target_path.exists() {
-                    if let Ok(target_metadata) = std::fs::metadata(&target_path) {
-                        if target_metadata.len() == metadata.len() {
-                            skipped += 1;
-                            should_copy = false;
+                    let mut should_copy = true;
+                    if target_path.exists() {
+                        if let Ok(target_metadata) = std::fs::metadata(&target_path) {
+                            if target_metadata.len() == metadata.len() {
+                                skipped.fetch_add(1, Ordering::SeqCst);
+                                should_copy = false;
+                                status_msg = "Skipped".to_string();
+                                update_needed = true;
+                            }
                         }
                     }
-                }
-                
-                if should_copy {
-                    match copy_file_with_checksum(&file, &target_path, enable_checksum) {
-                        Ok((size, status)) => {
-                            copied += 1;
-                            transferred_bytes += size;
-                            
-                            let elapsed = start_time.elapsed().as_secs_f64();
-                            let speed = (transferred_bytes as f64 / 1024.0 / 1024.0) / elapsed;
-                            
-                            let _ = app.emit("backup-progress", ProgressUpdate {
-                                file_name: file_name.clone(),
-                                percent: ((copied + skipped + errors) * 100 / total),
-                                current: copied + skipped + errors,
-                                total,
-                                speed,
-                                status,
-                            });
-                        }
-                        Err(e) => {
-                            errors += 1;
-                            let _ = app.emit("backup-error", format!("{}: {}", file_name, e));
+                    
+                    if should_copy {
+                        match copy_file_with_retry(file, target_path, enable_checksum).await {
+                            Ok((size, status)) => {
+                                copied.fetch_add(1, Ordering::SeqCst);
+                                transferred_bytes.fetch_add(size, Ordering::SeqCst);
+                                status_msg = status;
+                                update_needed = true;
+                            }
+                            Err(e) => {
+                                errors.fetch_add(1, Ordering::SeqCst);
+                                let _ = app.emit("backup-error", format!("{}: {}", file_name, e));
+                                update_needed = true;
+                            }
                         }
                     }
+                } else {
+                    errors.fetch_add(1, Ordering::SeqCst);
+                    let _ = app.emit("backup-error", format!("{}: Failed to read metadata", file_name));
+                    update_needed = true;
                 }
-            } else {
-                errors += 1;
-                let _ = app.emit("backup-error", format!("{}: Failed to read metadata", file_name));
-            }
-            
-            let _ = app.emit("backup-stats", Stats {
-                found: total,
-                copied,
-                skipped,
-                errors,
+                
+                if update_needed {
+                    let c = copied.load(Ordering::SeqCst);
+                    let s = skipped.load(Ordering::SeqCst);
+                    let e = errors.load(Ordering::SeqCst);
+                    let b = transferred_bytes.load(Ordering::SeqCst);
+                    
+                    let elapsed = start_time.elapsed().as_secs_f64();
+                    let speed = if elapsed > 0.0 { (b as f64 / 1024.0 / 1024.0) / elapsed } else { 0.0 };
+                    
+                    let _ = app.emit("backup-progress", ProgressUpdate {
+                        file_name: file_name.clone(),
+                        percent: ((c + s + e) * 100 / total),
+                        current: c + s + e,
+                        total,
+                        speed,
+                        status: status_msg,
+                    });
+                    
+                    let _ = app.emit("backup-stats", Stats {
+                        found: total,
+                        copied: c,
+                        skipped: s,
+                        errors: e,
+                    });
+                }
+                
+                drop(permit);
             });
+            
+            tasks.push(task);
+        }
+        
+        // Wait for all tasks to complete
+        for task in tasks {
+            let _ = task.await;
         }
         
         let _ = app.emit("backup-finished", ());

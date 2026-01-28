@@ -1,0 +1,28 @@
+# Justfile for Sony Backup Tauri App
+
+# List available commands
+default:
+    @just --list
+
+# Run development server
+dev:
+    npm run tauri dev
+
+# Build the application
+build:
+    npm run tauri build
+
+# Build and install to /Applications
+install:
+    @echo "Building Tauri application..."
+    npm run tauri build
+    @echo "Removing old version from /Applications..."
+    rm -rf "/Applications/Sony Backup.app"
+    @echo "Installing new version..."
+    cp -r "src-tauri/target/release/bundle/macos/Sony Backup.app" /Applications/
+    @echo "✅ Successfully installed Sony Backup to /Applications"
+
+# Clean build artifacts
+clean:
+    rm -rf src-tauri/target
+    rm -rf dist

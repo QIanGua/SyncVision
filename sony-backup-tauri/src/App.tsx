@@ -52,8 +52,9 @@ function App() {
   const [lang, setLang] = useState<"en" | "cn">("cn");
   const t = LANG[lang];
 
-  const [source, setSource] = useState("");
-  const [dest, setDest] = useState("");
+  const [source, setSource] = useState(() => localStorage.getItem("sony_backup_source") || "");
+  const [detectedSources, setDetectedSources] = useState<string[]>([]);
+  const [dest, setDest] = useState(() => localStorage.getItem("sony_backup_dest") || "");
   const [isRunning, setIsRunning] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
   
@@ -65,9 +66,40 @@ function App() {
   const logEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const unlistenSD = listen<string>("sd-card-detected", (event) => {
-      setSource(event.payload);
-      addLog(`${t.ready}: ${event.payload}`, "info");
+    localStorage.setItem("sony_backup_source", source);
+  }, [source]);
+
+  useEffect(() => {
+    localStorage.setItem("sony_backup_dest", dest);
+  }, [dest]);
+
+  useEffect(() => {
+    const unlistenSD = listen<string[]>("sd-cards-update", (event) => {
+      const cards = event.payload;
+      setDetectedSources(cards);
+      
+      if (cards.length > 0) {
+        // Smart Detection Logic:
+        // 1. If currently selected source is NOT in the new list, pick the first one.
+        // 2. If source is empty, pick the first one.
+        // 3. If source is already one of the detected cards, keep it (prevent annoying switching).
+        // 4. If multiple cards, user can manually switch, but we default to first if current is invalid.
+        
+        setSource((currentSource) => {
+           if (!currentSource || !cards.includes(currentSource)) {
+             addLog(`${t.ready}: ${cards[0]}`, "info");
+             return cards[0];
+           }
+           return currentSource;
+        });
+      } else {
+         // Optional: Clear source if it was an SD card? 
+         // For now, let's keep the path even if disconnected, to show "disconnected" state if we wanted, 
+         // but strict "smart" behavior usually implies clearing invalid state.
+         // However, user might have manually selected a folder that isn't an SD card.
+         // So we ONLY clear if the current source WAS one of the previously detected cards.
+         // To simplify: we don't clear automatically to avoid annoying the user if they manually picked a folder.
+      }
     });
 
     const unlistenProgress = listen<ProgressUpdate>("backup-progress", (event) => {
@@ -292,19 +324,43 @@ function App() {
                   </div>
                   {source && (
                     <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-brand/10 border border-brand/20">
-                      <div className="w-1.5 h-1.5 bg-brand rounded-full animate-pulse"></div>
-                      <span className="text-[9px] font-black font-mono text-brand uppercase tracking-widest">{t.ready}</span>
+                      <div className={`w-1.5 h-1.5 rounded-full ${detectedSources.includes(source) ? "bg-brand animate-pulse" : "bg-gray-500"}`}></div>
+                      <span className="text-[9px] font-black font-mono text-brand uppercase tracking-widest">
+                        {detectedSources.includes(source) ? t.ready : "MANUAL"}
+                      </span>
                     </div>
                   )}
                 </div>
                 <div className="relative group">
-                  <div className="absolute inset-0 bg-brand/5 rounded-2xl blur-md opacity-0 group-hover:opacity-100 transition-opacity"></div>
-                  <div className="relative w-full bg-black/50 border border-white/10 rounded-2xl py-3 pl-4 pr-16 text-sm font-bold outline-none focus-within:border-brand/50 transition-all shadow-[inset_0_2px_10px_rgba(0,0,0,0.5)]">
-                    <div className="flex flex-col">
-                       <span className={`text-sm ${source ? 'text-white' : 'text-white/30'}`}>{source ? getFriendlyName(source) : t.sourcePlaceholder}</span>
-                       {source && <span className="text-[10px] text-white/30 font-mono truncate">{source}</span>}
+                  <div className={`absolute inset-0 bg-brand/5 rounded-2xl blur-md opacity-0 group-hover:opacity-100 transition-opacity ${detectedSources.length > 1 ? "bg-brand/20" : ""}`}></div>
+                  
+                  {detectedSources.length > 1 ? (
+                    /* Dropdown for multiple cards */
+                    <div className="relative w-full">
+                       <select 
+                         value={source} 
+                         onChange={(e) => setSource(e.target.value)}
+                         className="appearance-none w-full bg-black/50 border border-brand/40 rounded-2xl py-3 pl-4 pr-16 text-sm font-bold outline-none focus:border-brand/80 transition-all shadow-[inset_0_2px_10px_rgba(0,0,0,0.5)] text-white cursor-pointer"
+                       >
+                         {detectedSources.map(s => (
+                           <option key={s} value={s}>{getFriendlyName(s)} ({s})</option>
+                         ))}
+                         {!detectedSources.includes(source) && source && <option value={source}>{getFriendlyName(source)} (Manual)</option>}
+                       </select>
+                       <div className="absolute right-14 top-1/2 -translate-y-1/2 pointer-events-none text-brand animate-pulse">
+                         <Layers size={16} />
+                       </div>
                     </div>
-                  </div>
+                  ) : (
+                    /* Standard Input */
+                    <div className="relative w-full bg-black/50 border border-white/10 rounded-2xl py-3 pl-4 pr-16 text-sm font-bold outline-none focus-within:border-brand/50 transition-all shadow-[inset_0_2px_10px_rgba(0,0,0,0.5)]">
+                      <div className="flex flex-col">
+                         <span className={`text-sm ${source ? 'text-white' : 'text-white/30'}`}>{source ? getFriendlyName(source) : t.sourcePlaceholder}</span>
+                         {source && <span className="text-[10px] text-white/30 font-mono truncate">{source}</span>}
+                      </div>
+                    </div>
+                  )}
+
                   <button 
                     onClick={selectSource}
                     disabled={isRunning}

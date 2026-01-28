@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "install-app": "tauri build && rm -rf \"/Applications/Sony Backup.app\" && cp -r \"src-tauri/target/release/bundle/macos/Sony Backup.app\" /Applications/"
   },
   "dependencies": {
     "@tauri-apps/api": "^2",

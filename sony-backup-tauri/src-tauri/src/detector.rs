@@ -17,21 +17,29 @@ impl SDCardDetector {
         let app = self.app_handle.clone();
         // Use tauri's async runtime instead of raw tokio::spawn
         async_runtime::spawn(async move {
-            let mut known_volumes = Vec::new();
+            let mut last_detected_cards: Vec<String> = Vec::new();
             
             loop {
                 let current_volumes = get_current_volumes();
+                let mut current_sony_cards = Vec::new();
                 
                 for vol in &current_volumes {
-                    if !known_volumes.contains(vol) {
-                        if is_sony_card(vol) {
-                            let vol_str = vol.to_string_lossy().to_string();
-                            let _ = app.emit("sd-card-detected", vol_str);
-                        }
+                    if is_sony_card(vol) {
+                        let vol_str = vol.to_string_lossy().to_string();
+                        current_sony_cards.push(vol_str);
                     }
                 }
                 
-                known_volumes = current_volumes;
+                // Sort to ensure consistent comparison
+                current_sony_cards.sort();
+                
+                // Only emit if the list has changed to avoid flooding the frontend
+                if current_sony_cards != last_detected_cards {
+                    // Emit the full list of detected cards
+                    let _ = app.emit("sd-cards-update", current_sony_cards.clone());
+                    last_detected_cards = current_sony_cards;
+                }
+                
                 // Use tokio's sleep but it's compatible with tauri's runtime
                 tokio::time::sleep(Duration::from_secs(2)).await;
             }

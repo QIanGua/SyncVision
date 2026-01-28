@@ -45,6 +45,13 @@ pub fn scan_files(source: &Path) -> Vec<PathBuf> {
     files
 }
 
+pub fn get_total_size(files: &[PathBuf]) -> u64 {
+    files.iter()
+        .filter_map(|p| std::fs::metadata(p).ok())
+        .map(|m| m.len())
+        .sum()
+}
+
 pub fn get_free_space(path: &Path) -> u64 {
     use sysinfo::Disks;
     let disks = Disks::new_with_refreshed_list();
@@ -54,6 +61,38 @@ pub fn get_free_space(path: &Path) -> u64 {
         }
     }
     0
+}
+
+pub async fn copy_file_with_retry(
+    src: PathBuf,
+    dst: PathBuf,
+    enable_checksum: bool,
+) -> Result<(u64, String), String> {
+    let mut attempt = 0;
+    const MAX_RETRIES: u32 = 3;
+
+    loop {
+        let src_clone = src.clone();
+        let dst_clone = dst.clone();
+        
+        // Offload blocking I/O and checksum calculation to a blocking thread
+        let result = tokio::task::spawn_blocking(move || {
+            copy_file_with_checksum(&src_clone, &dst_clone, enable_checksum)
+        }).await.map_err(|e| format!("Task join error: {}", e))?;
+
+        match result {
+            Ok(val) => return Ok(val),
+            Err(e) => {
+                attempt += 1;
+                if attempt >= MAX_RETRIES {
+                    return Err(format!("Failed after {} attempts. Last error: {}", MAX_RETRIES, e));
+                }
+                // Exponential backoff: 1s, 2s, 4s
+                let delay = std::time::Duration::from_secs(2u64.pow(attempt - 1));
+                tokio::time::sleep(delay).await;
+            }
+        }
+    }
 }
 
 pub fn copy_file_with_checksum(
