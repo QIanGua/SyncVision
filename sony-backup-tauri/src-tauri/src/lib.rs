@@ -9,7 +9,6 @@ use tokio::sync::Semaphore;
 use tauri::{AppHandle, Manager, Emitter, State, async_runtime};
 use crate::engine::{scan_files, copy_file_with_retry, Stats, ProgressUpdate, get_total_size, get_free_space};
 use crate::detector::SDCardDetector;
-use sysinfo::{System};
 use serde::Serialize;
 use tauri::menu::{MenuBuilder, MenuItemBuilder, MenuEvent};
 use tauri::tray::{TrayIconBuilder, TrayIconEvent, MouseButton, MouseButtonState, TrayIcon};
@@ -27,26 +26,6 @@ impl Default for AppState {
             pause_flag: Arc::new(AtomicBool::new(false)),
             tray_icon: std::sync::Mutex::new(None),
         }
-    }
-}
-
-#[derive(Serialize)]
-struct SystemStats {
-    cpu: f32,
-    ram: f64,
-}
-
-#[tauri::command]
-async fn get_system_stats() -> SystemStats {
-    let mut sys = System::new_all();
-    sys.refresh_all();
-    
-    let cpu_usage = sys.global_cpu_usage();
-    let ram_usage = (sys.used_memory() as f64 / sys.total_memory() as f64) * 100.0;
-    
-    SystemStats {
-        cpu: cpu_usage,
-        ram: ram_usage,
     }
 }
 
@@ -257,8 +236,7 @@ pub fn run() {
             start_backup,
             stop_backup,
             pause_backup,
-            resume_backup,
-            get_system_stats
+            resume_backup
         ])
         .setup(|app| {
             // SD Card Detector

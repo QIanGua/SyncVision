@@ -16,8 +16,6 @@ import {
   FolderOpen, 
   ShieldCheck, 
   Terminal, 
-  Cpu, 
-  Database, 
   Search, 
   Settings2, 
   Info, 
@@ -43,11 +41,6 @@ interface Stats {
   errors: number;
 }
 
-interface SystemStats {
-  cpu: number;
-  ram: number;
-}
-
 function App() {
   const [lang, setLang] = useState<"en" | "cn">("cn");
   const t = LANG[lang];
@@ -61,7 +54,6 @@ function App() {
   const [stats, setStats] = useState<Stats>({ found: 0, copied: 0, skipped: 0, errors: 0 });
   const [progress, setProgress] = useState<ProgressUpdate | null>(null);
   const [logs, setLogs] = useState<{ message: string; type: "info" | "success" | "error" | "warn" }[]>([]);
-  const [systemStats, setSystemStats] = useState<SystemStats>({ cpu: 0, ram: 0 });
 
   const logEndRef = useRef<HTMLDivElement>(null);
 
@@ -119,22 +111,12 @@ function App() {
       addLog(t.complete, "success");
     });
 
-    const interval = setInterval(async () => {
-      try {
-        const s = await invoke<SystemStats>("get_system_stats");
-        setSystemStats(s);
-      } catch (e) {
-        console.error(e);
-      }
-    }, 2000);
-
     return () => {
       unlistenSD.then(u => u());
       unlistenProgress.then(u => u());
       unlistenStats.then(u => u());
       unlistenError.then(u => u());
       unlistenFinish.then(u => u());
-      clearInterval(interval);
     };
   }, [lang, t.complete, t.ready]);
 
@@ -277,27 +259,6 @@ function App() {
         </div>
 
         <div className="flex items-center gap-10">
-          <div className="flex gap-8 border-r border-white/10 pr-10">
-            <div className="flex flex-col items-end">
-              <span className="text-[10px] font-black text-white/30 uppercase tracking-widest mb-1.5 flex items-center gap-2">
-                <Cpu size={12} className="text-brand-dark" /> {t.cpuUsage}
-              </span>
-              <div className="flex items-baseline gap-1 bg-white/5 px-3 py-1 rounded-xl border border-white/5">
-                <span className="text-xl font-lcd font-black leading-none text-brand-dark tabular-nums">{systemStats.cpu.toFixed(0).padStart(2, '0')}</span>
-                <span className="text-[10px] font-bold text-white/20">%</span>
-              </div>
-            </div>
-            <div className="flex flex-col items-end">
-              <span className="text-[10px] font-black text-white/30 uppercase tracking-widest mb-1.5 flex items-center gap-2">
-                <Database size={12} className="text-blue-500" /> {t.ramUsage}
-              </span>
-              <div className="flex items-baseline gap-1 bg-white/5 px-3 py-1 rounded-xl border border-white/5">
-                <span className="text-xl font-lcd font-black leading-none text-blue-400 tabular-nums">{systemStats.ram.toFixed(0).padStart(2, '0')}</span>
-                <span className="text-[10px] font-bold text-white/20">%</span>
-              </div>
-            </div>
-          </div>
-
           <button 
             onClick={() => setLang(lang === "en" ? "cn" : "en")}
             className="group relative px-5 py-2.5 rounded-2xl bg-white/5 hover:bg-brand/10 hover:border-brand/30 flex items-center justify-center transition-all duration-300 border border-white/10 shadow-lg"
