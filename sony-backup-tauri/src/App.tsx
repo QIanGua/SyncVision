@@ -263,8 +263,8 @@ function App() {
           </div>
           <div>
             <h1 className="text-2xl font-black tracking-tighter leading-none mb-1.5 flex items-center gap-2">
-              <span className="text-brand">SONY</span>
-              <span className="text-white/90">ALPHA</span>
+              <span className="text-brand">SYNC</span>
+              <span className="text-white/90">VISION</span>
               <span className="font-bold text-brand italic px-2 py-0.5 bg-brand/10 border border-brand/20 rounded-lg text-xs leading-none tracking-widest ml-1 shadow-[0_0_10px_rgba(255,107,53,0.2)]">OFFLOAD</span>
             </h1>
             <div className="flex items-center gap-3 text-[10px] font-bold text-white/40 uppercase tracking-[0.25em] leading-none">

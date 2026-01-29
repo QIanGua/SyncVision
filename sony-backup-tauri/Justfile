@@ -1,4 +1,4 @@
-# Justfile for Sony Backup Tauri App
+# Justfile for SyncVision Tauri App
 
 # List available commands
 default:
@@ -17,10 +17,10 @@ install:
     @echo "Building Tauri application..."
     npm run tauri build
     @echo "Removing old version from /Applications..."
-    rm -rf "/Applications/Sony Backup.app"
+    rm -rf "/Applications/SyncVision.app"
     @echo "Installing new version..."
-    cp -r "src-tauri/target/release/bundle/macos/Sony Backup.app" /Applications/
-    @echo "✅ Successfully installed Sony Backup to /Applications"
+    cp -r "src-tauri/target/release/bundle/macos/SyncVision.app" /Applications/
+    @echo "✅ Successfully installed SyncVision to /Applications"
 
 # Clean build artifacts
 clean:

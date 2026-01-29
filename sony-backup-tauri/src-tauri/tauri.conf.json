@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Sony Backup",
+  "productName": "SyncVision",
   "version": "2.0.0",
-  "identifier": "com.qianlong.sony-backup",
+  "identifier": "com.qianlong.syncvision",
   "build": {
     "beforeDevCommand": "pnpm dev",
     "devUrl": "http://localhost:1420",
@@ -13,7 +13,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Sony Backup",
+        "title": "SyncVision",
         "width": 1200,
         "height": 800,
         "resizable": true,
