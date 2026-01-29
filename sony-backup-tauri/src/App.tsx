@@ -245,7 +245,7 @@ function App() {
   };
 
   const segments = useMemo(() => {
-    const total = 40;
+    const total = 60;
     const activeCount = Math.floor(((progress?.percent || 0) / 100) * total);
     return Array.from({ length: total }).map((_, i) => i < activeCount);
   }, [progress?.percent]);

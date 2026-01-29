@@ -75,7 +75,7 @@ body::before {
 }
 
 .segment {
-  width: 4px;
+  flex: 1;
   height: 100%;
   margin-right: 2px;
   background: rgba(255, 255, 255, 0.05);
