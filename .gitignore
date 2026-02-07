@@ -13,7 +13,7 @@ uv.lock
 
 # Build artifacts
 figs
-safemedia-backup/build
+docs/archive/safemedia-backup/build
 dist/
 build/
 *.dmg
