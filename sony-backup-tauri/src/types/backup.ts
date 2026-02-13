@@ -10,13 +10,21 @@ export type BackupStateName =
   | "finished"
   | "failed";
 
+export type ProgressStatus =
+  | "scanning"
+  | "running"
+  | "paused"
+  | "stopping"
+  | "finished"
+  | "failed";
+
 export interface ProgressUpdate {
   fileName: string;
   percent: number;
   current: number;
   total: number;
   speed: number;
-  status: string;
+  status: ProgressStatus;
 }
 
 export interface Stats {
@@ -40,6 +48,9 @@ export interface BackupTelemetryEvent {
   scanMs: number;
   copyMs: number;
   emitCount: number;
+  droppedLogs: number;
+  processed: number;
+  stopped: boolean;
 }
 
 export interface BackupStateEvent {
@@ -55,10 +66,17 @@ export interface RuntimeProfile {
   telemetryIntervalMs: number;
 }
 
+export type ConflictPolicy = "rename_with_counter" | "overwrite" | "skip";
+export type SkipPolicy = "size_mtime" | "size_only" | "checksum";
+export type VerifyMode = "read_back_hash" | "stream_only";
+
 export interface StartBackupRequest {
   source: string;
   dest: string;
   enableChecksum: boolean;
+  conflictPolicy?: ConflictPolicy;
+  skipPolicy?: SkipPolicy;
+  verifyMode?: VerifyMode;
   maxWorkers?: number;
   telemetryIntervalMs?: number;
 }

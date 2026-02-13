@@ -7,9 +7,6 @@
   ],
   "permissions": [
     "core:default",
-    "opener:default",
-    "fs:default",
-    "dialog:default",
-    "notification:default"
+    "dialog:default"
   ]
 }

@@ -8,6 +8,9 @@ interface FooterBarProps {
   scanMs: number;
   copyMs: number;
   emitCount: number;
+  processed: number;
+  droppedLogs: number;
+  stopped: boolean;
   labels: {
     system: string;
     idle: string;
@@ -29,6 +32,9 @@ export function FooterBar({
   scanMs,
   copyMs,
   emitCount,
+  processed,
+  droppedLogs,
+  stopped,
   labels,
 }: FooterBarProps) {
   const running = RUNNING_STATES.includes(state);
@@ -66,6 +72,9 @@ export function FooterBar({
         <span>
           {labels.telemetry}: {emitCount} ({scanMs}ms / {copyMs}ms)
         </span>
+        <span>processed: {processed}</span>
+        <span>dropped: {droppedLogs}</span>
+        <span>{stopped ? "stopped" : "live"}</span>
       </div>
     </footer>
   );

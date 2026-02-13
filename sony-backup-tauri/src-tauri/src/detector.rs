@@ -4,7 +4,7 @@ use serde::Serialize;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
-use tauri::{AppHandle, Emitter, async_runtime};
+use tauri::{async_runtime, AppHandle, Emitter};
 use walkdir::WalkDir;
 
 #[derive(Debug, Serialize, Clone, PartialEq, Eq)]
@@ -43,7 +43,7 @@ impl SDCardDetector {
                 volume_keys.sort();
 
                 let changed = volume_keys != last_volumes;
-                let should_revalidate = changed || refresh_tick % 5 == 0;
+                let should_revalidate = changed || refresh_tick.is_multiple_of(5);
                 let now = now_ms();
 
                 for volume in &volumes {
@@ -51,7 +51,8 @@ impl SDCardDetector {
                     let label = friendly_label(volume);
 
                     let is_sony = if should_revalidate {
-                        is_sony_card(volume)
+                        let deep_scan = !cache.contains_key(&path);
+                        is_sony_card(volume, deep_scan)
                     } else {
                         cache.get(&path).map(|c| c.is_sony).unwrap_or(false)
                     };
@@ -69,11 +70,8 @@ impl SDCardDetector {
 
                 cache.retain(|key, _| volume_keys.binary_search(key).is_ok());
 
-                let mut sony_cards: Vec<SDCardInfo> = cache
-                    .values()
-                    .filter(|v| v.is_sony)
-                    .cloned()
-                    .collect();
+                let mut sony_cards: Vec<SDCardInfo> =
+                    cache.values().filter(|v| v.is_sony).cloned().collect();
                 sony_cards.sort_by(|a, b| a.path.cmp(&b.path));
 
                 if sony_cards != last_emitted {
@@ -143,11 +141,15 @@ fn get_current_volumes() -> Vec<PathBuf> {
     volumes
 }
 
-fn is_sony_card(volume_path: &Path) -> bool {
+fn is_sony_card(volume_path: &Path, deep_scan: bool) -> bool {
     for subdir in SOURCE_SUBDIRS {
         let path = volume_path.join(subdir);
-        if !path.exists() || !path.is_dir() {
+        if !path.is_dir() {
             continue;
+        }
+
+        if !deep_scan {
+            return true;
         }
 
         for entry in WalkDir::new(&path)

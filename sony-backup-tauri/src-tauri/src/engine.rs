@@ -1,11 +1,11 @@
 use crate::config::{COPY_BUFFER_SIZE, SOURCE_SUBDIRS, SUPPORTED_EXTENSIONS};
 use chrono::{DateTime, Local};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::fs;
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use walkdir::WalkDir;
 use xxhash_rust::xxh64::Xxh64;
@@ -16,9 +16,21 @@ pub struct FileTask {
     pub target_path: PathBuf,
     pub file_name: String,
     pub size: u64,
+    pub modified_ms: u64,
 }
 
-#[derive(Debug, Serialize, Clone, Default)]
+#[derive(Debug, Serialize, Clone, Copy, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum ProgressStatus {
+    Scanning,
+    Running,
+    Paused,
+    Stopping,
+    Finished,
+    Failed,
+}
+
+#[derive(Debug, Serialize, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct ProgressUpdate {
     pub file_name: String,
@@ -26,7 +38,7 @@ pub struct ProgressUpdate {
     pub current: u32,
     pub total: u32,
     pub speed: f64,
-    pub status: String,
+    pub status: ProgressStatus,
 }
 
 #[derive(Debug, Serialize, Clone, Default)]
@@ -45,6 +57,32 @@ pub struct BackupLog {
     pub timestamp_ms: u64,
 }
 
+#[derive(Debug, Clone, Copy, Deserialize, Serialize, PartialEq, Eq, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum ConflictPolicy {
+    #[default]
+    RenameWithCounter,
+    Overwrite,
+    Skip,
+}
+
+#[derive(Debug, Clone, Copy, Deserialize, Serialize, PartialEq, Eq, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum SkipPolicy {
+    #[default]
+    SizeMtime,
+    SizeOnly,
+    Checksum,
+}
+
+#[derive(Debug, Clone, Copy, Deserialize, Serialize, PartialEq, Eq, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum VerifyMode {
+    #[default]
+    ReadBackHash,
+    StreamOnly,
+}
+
 impl BackupLog {
     pub fn new(message: impl Into<String>, level: impl Into<String>) -> Self {
         Self {
@@ -60,6 +98,18 @@ pub fn now_ms() -> u64 {
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_millis() as u64)
         .unwrap_or(0)
+}
+
+fn system_time_to_ms(value: SystemTime) -> u64 {
+    value
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_millis() as u64)
+        .unwrap_or(0)
+}
+
+fn mtime_tolerant_eq(left_ms: u64, right_ms: u64) -> bool {
+    const MTIME_TOLERANCE_MS: u64 = 2_000;
+    left_ms.abs_diff(right_ms) <= MTIME_TOLERANCE_MS
 }
 
 pub fn scan_files(source: &Path) -> Vec<PathBuf> {
@@ -121,6 +171,10 @@ pub fn build_file_tasks(files: Vec<PathBuf>, dest: &Path) -> Vec<FileTask> {
             target_path: target_dir.join(&file_name),
             file_name,
             size: metadata.len(),
+            modified_ms: metadata
+                .modified()
+                .map(system_time_to_ms)
+                .unwrap_or_else(|_| now_ms()),
         });
     }
 
@@ -129,6 +183,126 @@ pub fn build_file_tasks(files: Vec<PathBuf>, dest: &Path) -> Vec<FileTask> {
 
 pub fn get_total_size(tasks: &[FileTask]) -> u64 {
     tasks.iter().map(|t| t.size).sum()
+}
+
+fn split_name_ext(file_name: &str) -> (String, String) {
+    let path = Path::new(file_name);
+    let stem = path
+        .file_stem()
+        .map(|v| v.to_string_lossy().to_string())
+        .unwrap_or_else(|| file_name.to_string());
+    let ext = path
+        .extension()
+        .map(|v| format!(".{}", v.to_string_lossy()))
+        .unwrap_or_default();
+    (stem, ext)
+}
+
+pub fn resolve_target_path(task: &FileTask, policy: ConflictPolicy) -> Option<PathBuf> {
+    let base = task.target_path.clone();
+    if !base.exists() {
+        return Some(base);
+    }
+
+    match policy {
+        ConflictPolicy::Overwrite => Some(base),
+        ConflictPolicy::Skip => None,
+        ConflictPolicy::RenameWithCounter => {
+            let parent = base.parent()?.to_path_buf();
+            let file_name = base.file_name()?.to_string_lossy().to_string();
+            let (stem, ext) = split_name_ext(&file_name);
+            for index in 1..=10_000 {
+                let candidate_name = format!("{stem} ({index}){ext}");
+                let candidate = parent.join(candidate_name);
+                if !candidate.exists() {
+                    return Some(candidate);
+                }
+            }
+            None
+        }
+    }
+}
+
+pub fn compute_file_hash(path: &Path) -> Result<u64, String> {
+    let mut file = fs::File::open(path).map_err(|e| e.to_string())?;
+    let mut hasher = Xxh64::new(0);
+    let mut buffer = vec![0_u8; COPY_BUFFER_SIZE];
+
+    loop {
+        let n = file.read(&mut buffer).map_err(|e| e.to_string())?;
+        if n == 0 {
+            break;
+        }
+        hasher.update(&buffer[..n]);
+    }
+
+    Ok(hasher.digest())
+}
+
+fn compute_file_hash_with_control(
+    path: &Path,
+    stop_flag: Arc<AtomicBool>,
+    pause_flag: Arc<AtomicBool>,
+) -> Result<u64, String> {
+    let mut file = fs::File::open(path).map_err(|e| e.to_string())?;
+    let mut hasher = Xxh64::new(0);
+    let mut buffer = vec![0_u8; COPY_BUFFER_SIZE];
+
+    loop {
+        if stop_flag.load(Ordering::SeqCst) {
+            return Err("Stopped by user".to_string());
+        }
+
+        while pause_flag.load(Ordering::SeqCst) {
+            std::thread::sleep(Duration::from_millis(120));
+            if stop_flag.load(Ordering::SeqCst) {
+                return Err("Stopped by user".to_string());
+            }
+        }
+
+        let n = file.read(&mut buffer).map_err(|e| e.to_string())?;
+        if n == 0 {
+            break;
+        }
+        hasher.update(&buffer[..n]);
+    }
+
+    Ok(hasher.digest())
+}
+
+pub fn should_skip_existing(
+    task: &FileTask,
+    existing: &Path,
+    skip_policy: SkipPolicy,
+    enable_checksum: bool,
+) -> Result<bool, String> {
+    let existing_meta = fs::metadata(existing).map_err(|e| e.to_string())?;
+    let existing_size = existing_meta.len();
+    let existing_mtime_ms = existing_meta
+        .modified()
+        .map(system_time_to_ms)
+        .unwrap_or_default();
+
+    let base_match = match skip_policy {
+        SkipPolicy::SizeOnly => existing_size == task.size,
+        SkipPolicy::SizeMtime => {
+            existing_size == task.size && mtime_tolerant_eq(existing_mtime_ms, task.modified_ms)
+        }
+        SkipPolicy::Checksum => true,
+    };
+
+    if !base_match {
+        return Ok(false);
+    }
+
+    let need_checksum = enable_checksum || skip_policy == SkipPolicy::Checksum;
+    if !need_checksum {
+        return Ok(true);
+    }
+
+    let src_hash = compute_file_hash(&task.source_path)?;
+    let dst_hash = compute_file_hash(existing)?;
+    Ok(src_hash == dst_hash)
 }
 
 pub fn get_free_space(path: &Path) -> u64 {
@@ -146,6 +320,7 @@ pub fn get_free_space(path: &Path) -> u64 {
 pub async fn copy_file_with_retry(
     task: &FileTask,
     enable_checksum: bool,
+    verify_mode: VerifyMode,
     stop_flag: Arc<AtomicBool>,
     pause_flag: Arc<AtomicBool>,
 ) -> Result<(u64, String), String> {
@@ -159,7 +334,7 @@ pub async fn copy_file_with_retry(
         let pause = pause_flag.clone();
 
         let result = tokio::task::spawn_blocking(move || {
-            copy_file_with_checksum_control(&src, &dst, enable_checksum, stop, pause)
+            copy_file_with_checksum_control(&src, &dst, enable_checksum, verify_mode, stop, pause)
         })
         .await
         .map_err(|e| format!("Task join error: {e}"))?;
@@ -189,6 +364,7 @@ fn copy_file_with_checksum_control(
     src: &Path,
     dst: &Path,
     enable_checksum: bool,
+    verify_mode: VerifyMode,
     stop_flag: Arc<AtomicBool>,
     pause_flag: Arc<AtomicBool>,
 ) -> Result<(u64, String), String> {
@@ -212,7 +388,7 @@ fn copy_file_with_checksum_control(
 
     let mut buffer = vec![0u8; COPY_BUFFER_SIZE];
     let mut src_hasher = Xxh64::new(0);
-    let mut dst_hasher = Xxh64::new(0);
+    let mut dst_stream_hasher = Xxh64::new(0);
 
     loop {
         if stop_flag.load(Ordering::SeqCst) {
@@ -240,17 +416,27 @@ fn copy_file_with_checksum_control(
 
         fdst.write_all(chunk).map_err(|e| e.to_string())?;
 
-        if enable_checksum {
-            dst_hasher.update(chunk);
+        if enable_checksum && matches!(verify_mode, VerifyMode::StreamOnly) {
+            dst_stream_hasher.update(chunk);
         }
     }
 
     fdst.flush().map_err(|e| e.to_string())?;
     fdst.sync_all().map_err(|e| e.to_string())?;
 
-    if enable_checksum && src_hasher.digest() != dst_hasher.digest() {
-        let _ = fs::remove_file(&part_path);
-        return Err("Checksum mismatch".to_string());
+    if enable_checksum {
+        let src_digest = src_hasher.digest();
+        let dst_digest = match verify_mode {
+            VerifyMode::StreamOnly => dst_stream_hasher.digest(),
+            VerifyMode::ReadBackHash => {
+                compute_file_hash_with_control(&part_path, stop_flag.clone(), pause_flag.clone())?
+            }
+        };
+
+        if src_digest != dst_digest {
+            let _ = fs::remove_file(&part_path);
+            return Err("Checksum mismatch".to_string());
+        }
     }
 
     if dst.exists() {
@@ -263,5 +449,89 @@ fn copy_file_with_checksum_control(
         Ok((src_size, "Verified".to_string()))
     } else {
         Ok((src_size, "Success".to_string()))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::fs::File;
+    use tempfile::tempdir;
+
+    #[test]
+    fn rename_policy_picks_next_available_slot() {
+        let dir = tempdir().expect("tempdir");
+        let target = dir.path().join("IMG_0001.JPG");
+        File::create(&target).expect("create target");
+        File::create(dir.path().join("IMG_0001 (1).JPG")).expect("create target2");
+
+        let task = FileTask {
+            source_path: dir.path().join("source.JPG"),
+            target_path: target,
+            file_name: "IMG_0001.JPG".to_string(),
+            size: 0,
+            modified_ms: now_ms(),
+        };
+
+        let resolved =
+            resolve_target_path(&task, ConflictPolicy::RenameWithCounter).expect("must resolve");
+        assert_eq!(
+            resolved.file_name().and_then(|v| v.to_str()),
+            Some("IMG_0001 (2).JPG")
+        );
+    }
+
+    #[test]
+    fn size_mtime_skip_respects_mtime_tolerance() {
+        let dir = tempdir().expect("tempdir");
+        let src = dir.path().join("src.bin");
+        let dst = dir.path().join("dst.bin");
+
+        fs::write(&src, b"abcdef").expect("write src");
+        fs::write(&dst, b"abcdef").expect("write dst");
+
+        let src_meta = fs::metadata(&src).expect("meta");
+        let modified_ms = src_meta
+            .modified()
+            .map(system_time_to_ms)
+            .unwrap_or_else(|_| now_ms());
+
+        let task = FileTask {
+            source_path: src.clone(),
+            target_path: dst.clone(),
+            file_name: "x.bin".to_string(),
+            size: src_meta.len(),
+            modified_ms: modified_ms.saturating_add(1_000),
+        };
+
+        let skipped = should_skip_existing(&task, &dst, SkipPolicy::SizeMtime, false)
+            .expect("should_skip_existing");
+        assert!(skipped);
+    }
+
+    #[test]
+    fn checksum_skip_detects_different_content() {
+        let dir = tempdir().expect("tempdir");
+        let src = dir.path().join("src.bin");
+        let dst = dir.path().join("dst.bin");
+
+        fs::write(&src, b"aaaaaa").expect("write src");
+        fs::write(&dst, b"bbbbbb").expect("write dst");
+
+        let src_meta = fs::metadata(&src).expect("meta");
+        let task = FileTask {
+            source_path: src.clone(),
+            target_path: dst.clone(),
+            file_name: "x.bin".to_string(),
+            size: src_meta.len(),
+            modified_ms: src_meta
+                .modified()
+                .map(system_time_to_ms)
+                .unwrap_or_else(|_| now_ms()),
+        };
+
+        let skipped = should_skip_existing(&task, &dst, SkipPolicy::SizeOnly, true)
+            .expect("should_skip_existing");
+        assert!(!skipped);
     }
 }

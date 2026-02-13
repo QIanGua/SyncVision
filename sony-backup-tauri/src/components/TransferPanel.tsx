@@ -3,7 +3,6 @@ import { useMemo, type CSSProperties } from "react";
 
 interface TransferPanelProps {
   running: boolean;
-  paused: boolean;
   progressPercent: number;
   speed: number;
   current: number;
@@ -23,7 +22,6 @@ const SEGMENT_COUNT = 56;
 
 export function TransferPanel({
   running,
-  paused,
   progressPercent,
   speed,
   current,
@@ -49,7 +47,7 @@ export function TransferPanel({
     <section className="panel transfer-panel">
       <div className="transfer-head">
         <div>
-          <p className="transfer-state">{running ? (paused ? "PAUSED" : statusLabel) : labels.standby}</p>
+          <p className="transfer-state">{running ? statusLabel : labels.standby}</p>
           <h2 className="transfer-file">
             {currentFileName || labels.noMedia}
           </h2>

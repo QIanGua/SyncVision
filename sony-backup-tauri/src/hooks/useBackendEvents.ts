@@ -4,7 +4,8 @@ import type { BackupStateEvent, BackupTelemetryEvent } from "../types/backup";
 import type { DeviceInfo } from "../types/device";
 import { useAppStore } from "../store/appStore";
 
-const FLUSH_INTERVAL_MS = 100;
+const ACTIVE_FLUSH_INTERVAL_MS = 100;
+const IDLE_FLUSH_INTERVAL_MS = 200;
 
 const mergeTelemetryBatch = (batch: BackupTelemetryEvent[]): BackupTelemetryEvent => {
   const last = batch[batch.length - 1];
@@ -21,6 +22,7 @@ export const useBackendEvents = (): void => {
 
   useEffect(() => {
     let active = true;
+    let timerId: number | undefined;
 
     const flushQueue = (): void => {
       if (!active || queueRef.current.length === 0) {
@@ -30,7 +32,31 @@ export const useBackendEvents = (): void => {
       useAppStore.getState().applyTelemetry(mergeTelemetryBatch(batch));
     };
 
-    const timerId = window.setInterval(flushQueue, FLUSH_INTERVAL_MS);
+    const getInterval = (): number =>
+      document.visibilityState === "hidden" ? IDLE_FLUSH_INTERVAL_MS : ACTIVE_FLUSH_INTERVAL_MS;
+
+    const scheduleFlush = (): void => {
+      timerId = window.setTimeout(() => {
+        flushQueue();
+        if (active) {
+          scheduleFlush();
+        }
+      }, getInterval());
+    };
+
+    scheduleFlush();
+
+    const onVisibilityChange = (): void => {
+      flushQueue();
+      if (timerId !== undefined) {
+        window.clearTimeout(timerId);
+      }
+      if (active) {
+        scheduleFlush();
+      }
+    };
+
+    document.addEventListener("visibilitychange", onVisibilityChange);
 
     let unlistenTelemetry: (() => void) | undefined;
     let unlistenState: (() => void) | undefined;
@@ -74,7 +100,10 @@ export const useBackendEvents = (): void => {
 
     return () => {
       active = false;
-      window.clearInterval(timerId);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      if (timerId !== undefined) {
+        window.clearTimeout(timerId);
+      }
       flushQueue();
       unlistenTelemetry?.();
       unlistenState?.();

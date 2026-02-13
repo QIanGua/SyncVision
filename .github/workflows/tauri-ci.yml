@@ -1,0 +1,75 @@
+name: Tauri CI
+
+on:
+  push:
+    paths:
+      - "sony-backup-tauri/**"
+      - ".github/workflows/tauri-ci.yml"
+  pull_request:
+    paths:
+      - "sony-backup-tauri/**"
+      - ".github/workflows/tauri-ci.yml"
+
+jobs:
+  tauri-checks:
+    runs-on: macos-latest
+    env:
+      SCCACHE_DIR: ~/.cache/sccache
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "pnpm"
+          cache-dependency-path: sony-backup-tauri/pnpm-lock.yaml
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+
+      - name: Cache sccache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/sccache
+          key: ${{ runner.os }}-sccache-${{ hashFiles('sony-backup-tauri/src-tauri/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-sccache-
+
+      - name: Install sccache
+        run: brew install sccache
+
+      - name: Start sccache
+        run: sccache --start-server
+
+      - name: Install frontend dependencies
+        run: pnpm --dir sony-backup-tauri install --frozen-lockfile
+
+      - name: Typecheck frontend
+        run: pnpm -C sony-backup-tauri typecheck
+
+      - name: Build frontend
+        run: pnpm -C sony-backup-tauri build
+
+      - name: Cargo check
+        run: sony-backup-tauri/scripts/with_sccache.sh cargo check --manifest-path sony-backup-tauri/src-tauri/Cargo.toml
+
+      - name: Cargo clippy
+        run: sony-backup-tauri/scripts/with_sccache.sh cargo clippy --manifest-path sony-backup-tauri/src-tauri/Cargo.toml --all-targets -- -D warnings
+
+      - name: Cargo test
+        run: sony-backup-tauri/scripts/with_sccache.sh cargo test --manifest-path sony-backup-tauri/src-tauri/Cargo.toml
+
+      - name: Build app bundle (no DMG)
+        run: pnpm -C sony-backup-tauri tauri:build:ci
+
+      - name: Show sccache stats
+        if: always()
+        run: sccache --show-stats

@@ -10,16 +10,20 @@ dev:
 
 # Build the application
 build:
-    pnpm tauri build
+    pnpm run tauri:build:app
 
-# Build in headless/CI mode (skip Finder cosmetics for DMG script compatibility)
+# Build in headless/CI mode (.app only, no DMG)
 build-ci:
-    CI=true pnpm tauri build
+    pnpm run tauri:build:ci
+
+# Release build (.app + .dmg)
+build-release:
+    pnpm run tauri:build:release
 
 # Build and install to /Applications
 install:
     @echo "Building Tauri application..."
-    pnpm tauri build
+    pnpm run tauri:build:app
     @echo "Removing old version from /Applications..."
     rm -rf "/Applications/SyncVision.app"
     @echo "Installing new version..."

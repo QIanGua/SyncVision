@@ -3,22 +3,26 @@ mod detector;
 mod engine;
 
 use crate::config::{
-    COPY_BUFFER_SIZE, WORKER_QUEUE_CAPACITY, normalize_telemetry_interval, normalize_workers,
+    normalize_telemetry_interval, normalize_workers, COPY_BUFFER_SIZE, WORKER_QUEUE_CAPACITY,
 };
 use crate::detector::SDCardDetector;
 use crate::engine::{
-    BackupLog, FileTask, ProgressUpdate, Stats, build_file_tasks, copy_file_with_retry,
-    get_free_space, get_total_size, scan_files,
+    build_file_tasks, copy_file_with_retry, get_free_space, get_total_size, resolve_target_path,
+    scan_files, should_skip_existing, BackupLog, ConflictPolicy, FileTask, ProgressStatus,
+    ProgressUpdate, SkipPolicy, Stats, VerifyMode,
 };
 use serde::{Deserialize, Serialize};
+use std::collections::VecDeque;
 use std::path::PathBuf;
-use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 use tauri::menu::{MenuBuilder, MenuEvent, MenuItemBuilder};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent};
-use tauri::{AppHandle, Emitter, Manager, State, async_runtime};
-use tokio::sync::{Mutex as AsyncMutex, mpsc};
+use tauri::{async_runtime, AppHandle, Emitter, Manager, State};
+use tokio::sync::{mpsc, Mutex as AsyncMutex};
+
+const LOG_BUFFER_CAPACITY: usize = 1_000;
 
 #[derive(Default)]
 struct RuntimeState {
@@ -51,12 +55,19 @@ impl Default for AppState {
     }
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, Clone)]
 #[serde(rename_all = "camelCase")]
 struct StartBackupRequest {
     source: String,
     dest: String,
+    #[serde(default = "default_enable_checksum")]
     enable_checksum: bool,
+    #[serde(default)]
+    conflict_policy: ConflictPolicy,
+    #[serde(default)]
+    skip_policy: SkipPolicy,
+    #[serde(default)]
+    verify_mode: VerifyMode,
     max_workers: Option<usize>,
     telemetry_interval_ms: Option<u64>,
 }
@@ -80,6 +91,9 @@ struct BackupTelemetryEvent {
     scan_ms: u64,
     copy_ms: u64,
     emit_count: u64,
+    dropped_logs: u64,
+    processed: u32,
+    stopped: bool,
 }
 
 #[derive(Debug, Serialize)]
@@ -90,9 +104,55 @@ struct RuntimeProfile {
     telemetry_interval_ms: u64,
 }
 
-async fn push_log(log_buffer: &Arc<AsyncMutex<Vec<BackupLog>>>, log: BackupLog) {
+struct SessionContext {
+    app: AppHandle,
+    runtime: Arc<std::sync::Mutex<RuntimeState>>,
+    stop_flag: Arc<AtomicBool>,
+    pause_flag: Arc<AtomicBool>,
+    request: StartBackupRequest,
+    session_id: u64,
+    max_workers: usize,
+    telemetry_interval_ms: u64,
+}
+
+struct LogBuffer {
+    queue: VecDeque<BackupLog>,
+    dropped_total: u64,
+}
+
+impl LogBuffer {
+    fn new() -> Self {
+        Self {
+            queue: VecDeque::with_capacity(LOG_BUFFER_CAPACITY),
+            dropped_total: 0,
+        }
+    }
+
+    fn push(&mut self, log: BackupLog) {
+        if self.queue.len() >= LOG_BUFFER_CAPACITY {
+            self.queue.pop_front();
+            self.dropped_total = self.dropped_total.saturating_add(1);
+        }
+        self.queue.push_back(log);
+    }
+
+    fn drain(&mut self) -> (Vec<BackupLog>, u64) {
+        (self.queue.drain(..).collect::<Vec<_>>(), self.dropped_total)
+    }
+}
+
+fn default_enable_checksum() -> bool {
+    true
+}
+
+async fn push_log(log_buffer: &Arc<AsyncMutex<LogBuffer>>, log: BackupLog) {
     let mut logs = log_buffer.lock().await;
     logs.push(log);
+}
+
+async fn drain_logs(log_buffer: &Arc<AsyncMutex<LogBuffer>>) -> (Vec<BackupLog>, u64) {
+    let mut logs = log_buffer.lock().await;
+    logs.drain()
 }
 
 fn emit_state(
@@ -124,18 +184,25 @@ fn update_runtime_on_finish(
     }
 }
 
-async fn run_backup_session(
-    app: AppHandle,
-    runtime: Arc<std::sync::Mutex<RuntimeState>>,
-    stop_flag: Arc<AtomicBool>,
-    pause_flag: Arc<AtomicBool>,
-    request: StartBackupRequest,
-    session_id: u64,
-    max_workers: usize,
-    telemetry_interval_ms: u64,
-) {
-    let source_path = PathBuf::from(&request.source);
-    let dest_path = PathBuf::from(&request.dest);
+fn should_finish_telemetry(
+    telemetry_done: bool,
+    current: u32,
+    total: u32,
+    logs_empty: bool,
+    stop_requested: bool,
+    dispatch_done: bool,
+    workers_done: bool,
+) -> bool {
+    if telemetry_done && current >= total && logs_empty {
+        return true;
+    }
+
+    stop_requested && dispatch_done && workers_done && logs_empty
+}
+
+async fn run_backup_session(ctx: SessionContext) {
+    let source_path = PathBuf::from(&ctx.request.source);
+    let dest_path = PathBuf::from(&ctx.request.dest);
 
     let total_found = Arc::new(AtomicU32::new(0));
     let copied = Arc::new(AtomicU32::new(0));
@@ -144,12 +211,34 @@ async fn run_backup_session(
     let transferred_bytes = Arc::new(AtomicU64::new(0));
     let emit_count = Arc::new(AtomicU64::new(0));
     let telemetry_done = Arc::new(AtomicBool::new(false));
+    let dispatch_done = Arc::new(AtomicBool::new(false));
+    let workers_done = Arc::new(AtomicBool::new(false));
     let latest_file = Arc::new(AsyncMutex::new(String::new()));
-    let log_buffer = Arc::new(AsyncMutex::new(Vec::<BackupLog>::new()));
+    let log_buffer = Arc::new(AsyncMutex::new(LogBuffer::new()));
 
     let scan_started_at = Instant::now();
-    let raw_files = scan_files(&source_path);
-    let tasks = build_file_tasks(raw_files, &dest_path);
+    let source_for_scan = source_path.clone();
+    let dest_for_scan = dest_path.clone();
+    let tasks = match tokio::task::spawn_blocking(move || {
+        let raw_files = scan_files(&source_for_scan);
+        build_file_tasks(raw_files, &dest_for_scan)
+    })
+    .await
+    {
+        Ok(tasks) => tasks,
+        Err(error) => {
+            let message = format!("Scan task failed: {error}");
+            emit_state(
+                &ctx.app,
+                ctx.session_id,
+                "failed",
+                Some(message.clone()),
+                Some(message.clone()),
+            );
+            update_runtime_on_finish(&ctx.runtime, ctx.session_id, Some(message));
+            return;
+        }
+    };
     let scan_ms = scan_started_at.elapsed().as_millis() as u64;
 
     total_found.store(tasks.len() as u32, Ordering::SeqCst);
@@ -161,48 +250,43 @@ async fn run_backup_session(
     .await;
 
     if tasks.is_empty() {
-        let progress = ProgressUpdate {
-            file_name: String::new(),
-            percent: 100,
-            current: 0,
-            total: 0,
-            speed: 0.0,
-            status: "No files".to_string(),
-        };
-
-        let stats = Stats {
-            found: 0,
-            copied: 0,
-            skipped: 0,
-            errors: 0,
-        };
-
-        let logs = {
-            let mut guard = log_buffer.lock().await;
-            std::mem::take(&mut *guard)
-        };
-
-        let _ = app.emit(
+        let (logs, dropped_logs) = drain_logs(&log_buffer).await;
+        let _ = ctx.app.emit(
             "backup-telemetry",
             BackupTelemetryEvent {
-                session_id,
-                progress,
-                stats,
+                session_id: ctx.session_id,
+                progress: ProgressUpdate {
+                    file_name: String::new(),
+                    percent: 100,
+                    current: 0,
+                    total: 0,
+                    speed: 0.0,
+                    status: ProgressStatus::Finished,
+                },
+                stats: Stats {
+                    found: 0,
+                    copied: 0,
+                    skipped: 0,
+                    errors: 0,
+                },
                 logs,
                 scan_ms,
                 copy_ms: 0,
                 emit_count: 1,
+                dropped_logs,
+                processed: 0,
+                stopped: false,
             },
         );
 
         emit_state(
-            &app,
-            session_id,
+            &ctx.app,
+            ctx.session_id,
             "finished",
             Some("No transferable media files found.".to_string()),
             None,
         );
-        update_runtime_on_finish(&runtime, session_id, None);
+        update_runtime_on_finish(&ctx.runtime, ctx.session_id, None);
         return;
     }
 
@@ -217,23 +301,19 @@ async fn run_backup_session(
         );
 
         push_log(&log_buffer, BackupLog::new(message.clone(), "error")).await;
+        let (logs, dropped_logs) = drain_logs(&log_buffer).await;
 
-        let logs = {
-            let mut guard = log_buffer.lock().await;
-            std::mem::take(&mut *guard)
-        };
-
-        let _ = app.emit(
+        let _ = ctx.app.emit(
             "backup-telemetry",
             BackupTelemetryEvent {
-                session_id,
+                session_id: ctx.session_id,
                 progress: ProgressUpdate {
                     file_name: String::new(),
                     percent: 0,
                     current: 0,
                     total: tasks.len() as u32,
                     speed: 0.0,
-                    status: "Failed".to_string(),
+                    status: ProgressStatus::Failed,
                 },
                 stats: Stats {
                     found: tasks.len() as u32,
@@ -245,17 +325,27 @@ async fn run_backup_session(
                 scan_ms,
                 copy_ms: 0,
                 emit_count: 1,
+                dropped_logs,
+                processed: 0,
+                stopped: false,
             },
         );
 
-        emit_state(&app, session_id, "failed", Some(message.clone()), Some(message.clone()));
-        update_runtime_on_finish(&runtime, session_id, Some(message));
+        emit_state(
+            &ctx.app,
+            ctx.session_id,
+            "failed",
+            Some(message.clone()),
+            Some(message.clone()),
+        );
+        update_runtime_on_finish(&ctx.runtime, ctx.session_id, Some(message));
         return;
     }
 
     let copy_started_at = Instant::now();
 
-    let telemetry_app = app.clone();
+    let telemetry_app = ctx.app.clone();
+    let telemetry_session_id = ctx.session_id;
     let telemetry_total = tasks.len() as u32;
     let telemetry_copied = copied.clone();
     let telemetry_skipped = skipped.clone();
@@ -265,9 +355,15 @@ async fn run_backup_session(
     let telemetry_latest_file = latest_file.clone();
     let telemetry_log_buffer = log_buffer.clone();
     let telemetry_done_flag = telemetry_done.clone();
+    let telemetry_stop = ctx.stop_flag.clone();
+    let telemetry_pause = ctx.pause_flag.clone();
+    let telemetry_dispatch_done = dispatch_done.clone();
+    let telemetry_workers_done = workers_done.clone();
+    let telemetry_interval_ms = ctx.telemetry_interval_ms;
 
     let telemetry_task = async_runtime::spawn(async move {
         let transfer_started = Instant::now();
+
         loop {
             let c = telemetry_copied.load(Ordering::SeqCst);
             let s = telemetry_skipped.load(Ordering::SeqCst);
@@ -284,25 +380,32 @@ async fn run_backup_session(
             };
 
             let file_name = telemetry_latest_file.lock().await.clone();
-
-            let logs = {
-                let mut guard = telemetry_log_buffer.lock().await;
-                std::mem::take(&mut *guard)
-            };
-
+            let (logs, dropped_logs) = drain_logs(&telemetry_log_buffer).await;
+            let logs_empty = logs.is_empty();
             let count = telemetry_emit_count.fetch_add(1, Ordering::SeqCst) + 1;
+            let stop_requested = telemetry_stop.load(Ordering::SeqCst);
+
+            let status = if stop_requested {
+                ProgressStatus::Stopping
+            } else if telemetry_pause.load(Ordering::SeqCst) {
+                ProgressStatus::Paused
+            } else if current == 0 {
+                ProgressStatus::Scanning
+            } else {
+                ProgressStatus::Running
+            };
 
             let progress = ProgressUpdate {
                 file_name,
                 percent: if total > 0 {
                     ((current * 100) / total).min(100)
                 } else {
-                    0
+                    100
                 },
                 current,
                 total,
                 speed,
-                status: if e > 0 { "RunningWithErrors".into() } else { "Running".into() },
+                status,
             };
 
             let stats = Stats {
@@ -316,20 +419,28 @@ async fn run_backup_session(
             let _ = telemetry_app.emit(
                 "backup-telemetry",
                 BackupTelemetryEvent {
-                    session_id,
+                    session_id: telemetry_session_id,
                     progress,
                     stats,
-                    logs: logs.clone(),
+                    logs,
                     scan_ms,
                     copy_ms,
                     emit_count: count,
+                    dropped_logs,
+                    processed: current,
+                    stopped: stop_requested,
                 },
             );
 
-            if telemetry_done_flag.load(Ordering::SeqCst)
-                && current >= total
-                && logs.is_empty()
-            {
+            if should_finish_telemetry(
+                telemetry_done_flag.load(Ordering::SeqCst),
+                current,
+                total,
+                logs_empty,
+                stop_requested,
+                telemetry_dispatch_done.load(Ordering::SeqCst),
+                telemetry_workers_done.load(Ordering::SeqCst),
+            ) {
                 break;
             }
 
@@ -337,22 +448,25 @@ async fn run_backup_session(
         }
     });
 
-    let mut worker_senders = Vec::with_capacity(max_workers);
-    let mut worker_tasks = Vec::with_capacity(max_workers);
+    let mut worker_senders = Vec::with_capacity(ctx.max_workers);
+    let mut worker_tasks = Vec::with_capacity(ctx.max_workers);
 
-    for worker_id in 0..max_workers {
+    for worker_id in 0..ctx.max_workers {
         let (tx, mut rx) = mpsc::channel::<FileTask>(WORKER_QUEUE_CAPACITY);
         worker_senders.push(tx);
 
-        let worker_stop = stop_flag.clone();
-        let worker_pause = pause_flag.clone();
+        let worker_stop = ctx.stop_flag.clone();
+        let worker_pause = ctx.pause_flag.clone();
         let worker_copied = copied.clone();
         let worker_skipped = skipped.clone();
         let worker_errors = errors.clone();
         let worker_bytes = transferred_bytes.clone();
         let worker_latest_file = latest_file.clone();
         let worker_logs = log_buffer.clone();
-        let enable_checksum = request.enable_checksum;
+        let enable_checksum = ctx.request.enable_checksum;
+        let skip_policy = ctx.request.skip_policy;
+        let conflict_policy = ctx.request.conflict_policy;
+        let verify_mode = ctx.request.verify_mode;
 
         let task = async_runtime::spawn(async move {
             while let Some(task) = rx.recv().await {
@@ -365,25 +479,67 @@ async fn run_backup_session(
                     *current_file = task.file_name.clone();
                 }
 
-                if task.target_path.exists() {
-                    let existing_size = std::fs::metadata(&task.target_path).map(|m| m.len()).ok();
-                    if existing_size == Some(task.size) {
-                        worker_skipped.fetch_add(1, Ordering::SeqCst);
-                        push_log(
-                            &worker_logs,
-                            BackupLog::new(
-                                format!("[W{worker_id}] Skipped {}", task.file_name),
-                                "warn",
+                let Some(target_path) = resolve_target_path(&task, conflict_policy) else {
+                    worker_skipped.fetch_add(1, Ordering::SeqCst);
+                    push_log(
+                        &worker_logs,
+                        BackupLog::new(
+                            format!(
+                                "[W{worker_id}] Skipped {} (conflict policy)",
+                                task.file_name
                             ),
-                        )
-                        .await;
-                        continue;
+                            "warn",
+                        ),
+                    )
+                    .await;
+                    continue;
+                };
+
+                let mut task = task;
+                task.target_path = target_path;
+
+                if task.target_path.exists() {
+                    match should_skip_existing(
+                        &task,
+                        &task.target_path,
+                        skip_policy,
+                        enable_checksum,
+                    ) {
+                        Ok(true) => {
+                            worker_skipped.fetch_add(1, Ordering::SeqCst);
+                            push_log(
+                                &worker_logs,
+                                BackupLog::new(
+                                    format!("[W{worker_id}] Skipped {}", task.file_name),
+                                    "warn",
+                                ),
+                            )
+                            .await;
+                            continue;
+                        }
+                        Ok(false) => {}
+                        Err(error) => {
+                            worker_errors.fetch_add(1, Ordering::SeqCst);
+                            push_log(
+                                &worker_logs,
+                                BackupLog::new(
+                                    format!(
+                                        "[W{worker_id}] {} (skip check failed: {error})",
+                                        task.file_name
+                                    ),
+                                    "error",
+                                ),
+                            )
+                            .await;
+                            continue;
+                        }
                     }
                 }
 
                 match copy_file_with_retry(
                     &task,
                     enable_checksum,
+                    verify_mode,
                     worker_stop.clone(),
                     worker_pause.clone(),
                 )
@@ -401,15 +557,15 @@ async fn run_backup_session(
                         )
                         .await;
                     }
-                    Err(e) => {
-                        if e.contains("Stopped by user") {
+                    Err(error) => {
+                        if error.contains("Stopped by user") {
                             break;
                         }
                         worker_errors.fetch_add(1, Ordering::SeqCst);
                         push_log(
                             &worker_logs,
                             BackupLog::new(
-                                format!("[W{worker_id}] {} ({e})", task.file_name),
+                                format!("[W{worker_id}] {} ({error})", task.file_name),
                                 "error",
                             ),
                         )
@@ -423,38 +579,53 @@ async fn run_backup_session(
     }
 
     for (index, task) in tasks.into_iter().enumerate() {
-        if stop_flag.load(Ordering::SeqCst) {
+        if ctx.stop_flag.load(Ordering::SeqCst) {
             break;
         }
+
         let sender_index = index % worker_senders.len();
         if worker_senders[sender_index].send(task).await.is_err() {
             break;
         }
     }
 
+    dispatch_done.store(true, Ordering::SeqCst);
     drop(worker_senders);
 
     for task in worker_tasks {
         let _ = task.await;
     }
 
-    telemetry_done.store(true, Ordering::SeqCst);
-    let _ = telemetry_task.await;
-
     let total = total_found.load(Ordering::SeqCst);
     let final_errors = errors.load(Ordering::SeqCst);
     let final_copied = copied.load(Ordering::SeqCst);
     let final_skipped = skipped.load(Ordering::SeqCst);
 
-    if stop_flag.load(Ordering::SeqCst) {
+    if ctx.stop_flag.load(Ordering::SeqCst) {
+        push_log(
+            &log_buffer,
+            BackupLog::new(
+                format!(
+                    "Stopped: copied {}, skipped {}, errors {}, total {}",
+                    final_copied, final_skipped, final_errors, total
+                ),
+                "warn",
+            ),
+        )
+        .await;
+
+        workers_done.store(true, Ordering::SeqCst);
+        telemetry_done.store(true, Ordering::SeqCst);
+        let _ = telemetry_task.await;
+
         emit_state(
-            &app,
-            session_id,
+            &ctx.app,
+            ctx.session_id,
             "stopped",
             Some("Backup stopped by user.".to_string()),
             None,
         );
-        update_runtime_on_finish(&runtime, session_id, None);
+        update_runtime_on_finish(&ctx.runtime, ctx.session_id, None);
         return;
     }
 
@@ -464,6 +635,10 @@ async fn run_backup_session(
     );
 
     push_log(&log_buffer, BackupLog::new(summary.clone(), "info")).await;
+
+    workers_done.store(true, Ordering::SeqCst);
+    telemetry_done.store(true, Ordering::SeqCst);
+    let _ = telemetry_task.await;
 
     let state_name = if final_errors > 0 {
         "failed"
@@ -478,13 +653,13 @@ async fn run_backup_session(
     };
 
     emit_state(
-        &app,
-        session_id,
+        &ctx.app,
+        ctx.session_id,
         state_name,
         Some(summary),
         last_error.clone(),
     );
-    update_runtime_on_finish(&runtime, session_id, last_error);
+    update_runtime_on_finish(&ctx.runtime, ctx.session_id, last_error);
 }
 
 #[tauri::command]
@@ -539,16 +714,18 @@ async fn start_backup(
         None,
     );
 
-    async_runtime::spawn(run_backup_session(
+    let context = SessionContext {
         app,
-        state.runtime.clone(),
-        state.stop_flag.clone(),
-        state.pause_flag.clone(),
+        runtime: state.runtime.clone(),
+        stop_flag: state.stop_flag.clone(),
+        pause_flag: state.pause_flag.clone(),
         request,
         session_id,
         max_workers,
         telemetry_interval_ms,
-    ));
+    };
+
+    async_runtime::spawn(run_backup_session(context));
 
     Ok(())
 }
@@ -556,6 +733,7 @@ async fn start_backup(
 #[tauri::command]
 async fn stop_backup(app: AppHandle, state: State<'_, AppState>) -> Result<(), String> {
     state.stop_flag.store(true, Ordering::SeqCst);
+    state.pause_flag.store(false, Ordering::SeqCst);
     let session_id = state
         .runtime
         .lock()
@@ -626,10 +804,7 @@ async fn get_runtime_profile(state: State<'_, AppState>) -> Result<RuntimeProfil
 pub fn run() {
     tauri::Builder::default()
         .manage(AppState::default())
-        .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_dialog::init())
-        .plugin(tauri_plugin_fs::init())
-        .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![
             start_backup,
             pause_backup,
@@ -649,16 +824,18 @@ pub fn run() {
                 let tray = TrayIconBuilder::new()
                     .icon(icon.clone())
                     .menu(&menu)
-                    .on_menu_event(|app: &AppHandle, event: MenuEvent| match event.id().as_ref() {
-                        "show" => {
-                            if let Some(window) = app.get_webview_window("main") {
-                                let _ = window.show();
-                                let _ = window.set_focus();
+                    .on_menu_event(
+                        |app: &AppHandle, event: MenuEvent| match event.id().as_ref() {
+                            "show" => {
+                                if let Some(window) = app.get_webview_window("main") {
+                                    let _ = window.show();
+                                    let _ = window.set_focus();
+                                }
                             }
-                        }
-                        "quit" => app.exit(0),
-                        _ => {}
-                    })
+                            "quit" => app.exit(0),
+                            _ => {}
+                        },
+                    )
                     .on_tray_icon_event(|tray: &TrayIcon, event: TrayIconEvent| {
                         if let TrayIconEvent::Click {
                             button: MouseButton::Left,
@@ -676,12 +853,39 @@ pub fn run() {
                     .build(app)?;
 
                 let state = app.state::<AppState>();
-                let mut tray_slot = state.tray_icon.lock().unwrap();
-                *tray_slot = Some(tray);
+                if let Ok(mut tray_slot) = state.tray_icon.lock() {
+                    *tray_slot = Some(tray);
+                };
             }
 
             Ok(())
         })
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::should_finish_telemetry;
+
+    #[test]
+    fn telemetry_finishes_on_normal_completion() {
+        assert!(should_finish_telemetry(
+            true, 10, 10, true, false, true, true
+        ));
+    }
+
+    #[test]
+    fn telemetry_finishes_when_stopped_before_full_progress() {
+        assert!(should_finish_telemetry(
+            false, 2, 10, true, true, true, true
+        ));
+    }
+
+    #[test]
+    fn telemetry_keeps_running_if_workers_not_done() {
+        assert!(!should_finish_telemetry(
+            false, 2, 10, true, true, true, false
+        ));
+    }
 }
