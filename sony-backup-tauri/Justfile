@@ -6,16 +6,20 @@ default:
 
 # Run development server
 dev:
-    npm run tauri dev
+    pnpm tauri dev
 
 # Build the application
 build:
-    npm run tauri build
+    pnpm tauri build
+
+# Build in headless/CI mode (skip Finder cosmetics for DMG script compatibility)
+build-ci:
+    CI=true pnpm tauri build
 
 # Build and install to /Applications
 install:
     @echo "Building Tauri application..."
-    npm run tauri build
+    pnpm tauri build
     @echo "Removing old version from /Applications..."
     rm -rf "/Applications/SyncVision.app"
     @echo "Installing new version..."
