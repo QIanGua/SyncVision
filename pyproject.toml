@@ -38,5 +38,5 @@ select = ["E", "F", "W"]
 ignore = ["F403", "E501", "E722", "E402"]
 
 [tool.ruff.lint.per-file-ignores]
-"main.py" = ["F405", "F811", "F401"]
+"sony_backup/main.py" = ["F405", "F811", "F401"]
 "tests/*.py" = ["F401"]

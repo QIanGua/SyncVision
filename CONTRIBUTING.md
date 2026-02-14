@@ -55,7 +55,7 @@ just test
 just test-cov
 
 # 运行单个测试文件
-uv run pytest tests/test_engine.py -v
+uv run python -m pytest tests/test_engine.py -v
 ```
 
 ### 构建本地验证

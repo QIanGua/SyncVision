@@ -1,11 +1,4 @@
-import sys
-import os
-import pytest
-
-# Add parent directory to path
-sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
-from config import CONCURRENT_COPIES, COPY_BUFFER_SIZE, get_optimal_settings
+from sony_backup.config import CONCURRENT_COPIES, COPY_BUFFER_SIZE, get_optimal_settings
 
 
 def test_dynamic_config_sanity():

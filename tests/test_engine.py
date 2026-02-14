@@ -1,14 +1,10 @@
 import os
-import sys
 import shutil
 import tempfile
 import pytest
 
-# Add parent directory to path to allow importing engine
-sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-
-from engine import BackupEngine
-from config import ENABLE_CHECKSUM
+from sony_backup.engine import BackupEngine
+from sony_backup.config import ENABLE_CHECKSUM
 
 
 class TestBackupEngine:

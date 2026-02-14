@@ -43,7 +43,7 @@ Examples:
 
     # Override port if specified
     if args.port:
-        import config
+        import sony_backup.config as config
 
         config.PORT = args.port
 
@@ -61,8 +61,8 @@ def run_web_only(open_browser: bool):
     import webbrowser
     import threading
     import uvicorn
-    from main import app
-    from config import HOST, PORT
+    from sony_backup.main import app
+    from sony_backup.config import HOST, PORT
 
     print(f"Starting Sony Backup at http://127.0.0.1:{PORT}")
 
@@ -82,7 +82,7 @@ def run_web_only(open_browser: bool):
 def run_with_tray(open_browser: bool):
     """Run with system tray and SD card detection."""
     try:
-        from tray import TrayApp, TRAY_AVAILABLE
+        from sony_backup.tray import TrayApp, TRAY_AVAILABLE
 
         if not TRAY_AVAILABLE:
             print("System tray not available, falling back to web-only mode...")
@@ -98,7 +98,7 @@ def run_with_tray(open_browser: bool):
         if open_browser:
             import webbrowser
             import threading
-            from config import PORT
+            from sony_backup.config import PORT
 
             def delayed_open():
                 import time

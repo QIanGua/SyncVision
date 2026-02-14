@@ -12,11 +12,11 @@ dev:
 
 # 运行测试
 test:
-    uv run pytest tests/ -v
+    uv run python -m pytest tests/ -v
 
 # 运行测试并显示覆盖率
 test-cov:
-    uv run pytest tests/ -v --cov=. --cov-report=term-missing
+    uv run python -m pytest tests/ -v --cov=. --cov-report=term-missing
 
 # === 代码质量 ===
 
@@ -82,7 +82,7 @@ run-web:
 
 # 测试托盘模块
 test-tray:
-    uv run python -c "from tray import TrayApp; print('Tray module OK')"
+    uv run python -c "from sony_backup.tray import TrayApp; print('Tray module OK')"
 
 # === 发布 ===
 
@@ -93,4 +93,3 @@ release: build
 # 生成应用图标
 icon:
     uv run python scripts/create_icon.py assets/branding/icon.icns
-

@@ -92,19 +92,25 @@ open http://127.0.0.1:5001
 - **前端**: Vanilla JS + [MonsterUI](https://monsterui.answer.ai) (CSS-in-JS & Glassmorphism)
 - **运维**: GitHub Actions CI (自动化测试流水线)
 
+## 🗂️ 项目结构
+
+- 核心 Python 业务代码位于 `sony_backup/` 包。
+- 历史兼容入口仍保留在根目录（`main.py` / `config.py` 等）。
+- 详细结构与维护约定见 [PROJECT_STRUCTURE.md](PROJECT_STRUCTURE.md)。
+
 ## 🧪 开发与工具
 
 ### 自动化测试
 
 ```bash
-uv run pytest tests/
+uv run python -m pytest tests/
 ```
 
 ### 模拟数据测试
 
 ```bash
 # 一键生成 GB 级的模拟 SD 卡数据环境
-uv run python create_test_data.py
+uv run python scripts/create_test_data.py
 ```
 
 ## 🛡️ 安全承诺
