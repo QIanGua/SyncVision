@@ -12,7 +12,12 @@ export const useRuntimeProfile = (): void => {
       .catch((error: unknown) => {
         useAppStore
           .getState()
-          .appendSystemLog(`Failed to load runtime profile: ${String(error)}`, "warn");
+          .appendSystemLog(
+            `Failed to load runtime profile: ${String(error)}`,
+            "warn",
+            "runtime_profile_load_failed",
+            { error: String(error) },
+          );
       });
   }, []);
 };

@@ -20,6 +20,10 @@ interface FooterBarProps {
     runtime: string;
     session: string;
     telemetry: string;
+    processed: string;
+    dropped: string;
+    live: string;
+    stopped: string;
   };
 }
 
@@ -72,9 +76,13 @@ export function FooterBar({
         <span>
           {labels.telemetry}: {emitCount} ({scanMs}ms / {copyMs}ms)
         </span>
-        <span>processed: {processed}</span>
-        <span>dropped: {droppedLogs}</span>
-        <span>{stopped ? "stopped" : "live"}</span>
+        <span>
+          {labels.processed}: {processed}
+        </span>
+        <span>
+          {labels.dropped}: {droppedLogs}
+        </span>
+        <span>{stopped ? labels.stopped : labels.live}</span>
       </div>
     </footer>
   );

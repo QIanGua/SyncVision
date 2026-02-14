@@ -1,4 +1,4 @@
-import { Activity, GaugeCircle, LoaderCircle } from "lucide-react";
+import { Activity, GaugeCircle, LoaderCircle, Ruler } from "lucide-react";
 import { useMemo, type CSSProperties } from "react";
 
 interface TransferPanelProps {
@@ -15,10 +15,12 @@ interface TransferPanelProps {
     speed: string;
     transferDepth: string;
     assets: string;
+    segmentedProgressAria: string;
   };
 }
 
-const SEGMENT_COUNT = 56;
+const TICK_COUNT = 20;
+const SCALE_MARKS = [0, 25, 50, 75, 100];
 
 export function TransferPanel({
   running,
@@ -30,21 +32,30 @@ export function TransferPanel({
   statusLabel,
   labels,
 }: TransferPanelProps) {
-  const segments = useMemo(
+  const normalizedProgress = Math.max(0, Math.min(100, progressPercent));
+
+  const ticks = useMemo(
     () =>
-      Array.from({ length: SEGMENT_COUNT }, (_, index) => {
-        const threshold = ((index + 1) / SEGMENT_COUNT) * 100;
-        return progressPercent >= threshold;
+      Array.from({ length: TICK_COUNT + 1 }, (_, index) => {
+        const value = (index / TICK_COUNT) * 100;
+        return {
+          value,
+          active: normalizedProgress >= value,
+        };
       }),
-    [progressPercent],
+    [normalizedProgress],
   );
 
   const ringStyle = {
-    ["--progress" as const]: `${progressPercent}%`,
+    ["--progress" as const]: `${normalizedProgress}%`,
+  } as CSSProperties;
+
+  const laneStyle = {
+    ["--progress" as const]: `${normalizedProgress}%`,
   } as CSSProperties;
 
   return (
-    <section className="panel transfer-panel">
+    <section className={`panel transfer-panel ${running ? "is-running" : ""}`}>
       <div className="transfer-head">
         <div>
           <p className="transfer-state">{running ? statusLabel : labels.standby}</p>
@@ -61,7 +72,7 @@ export function TransferPanel({
 
       <div className="transfer-core">
         <div className="progress-ring" style={ringStyle}>
-          <div className="ring-value">{Math.round(progressPercent)}%</div>
+          <div className="ring-value">{Math.round(normalizedProgress)}%</div>
         </div>
 
         <div className="transfer-metrics">
@@ -78,10 +89,37 @@ export function TransferPanel({
         </div>
       </div>
 
-      <div className="segment-track" aria-label="segmented-progress">
-        {segments.map((active, index) => (
-          <span key={index} className={active ? "segment active" : "segment"} />
-        ))}
+      <div className="progress-lane" style={laneStyle} aria-label={labels.segmentedProgressAria}>
+        <div className="progress-lane-head">
+          <span>
+            <Ruler size={14} />
+            {labels.transferDepth}
+          </span>
+          <strong>{Math.round(normalizedProgress)}%</strong>
+        </div>
+
+        <div className="progress-lane-track">
+          <div className="progress-lane-fill" />
+          <div className="progress-lane-glow" />
+          <span className="progress-lane-handle" />
+          <div className="progress-lane-ticks">
+            {ticks.map((tick) => (
+              <span
+                key={tick.value}
+                className={`progress-tick ${tick.active ? "active" : ""}`}
+                style={{ ["--tick" as const]: `${tick.value}%` } as CSSProperties}
+              />
+            ))}
+          </div>
+        </div>
+
+        <div className="progress-lane-scale">
+          {SCALE_MARKS.map((mark) => (
+            <span key={mark} className={normalizedProgress >= mark ? "active" : ""}>
+              {mark}%
+            </span>
+          ))}
+        </div>
       </div>
     </section>
   );

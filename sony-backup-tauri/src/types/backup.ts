@@ -1,4 +1,6 @@
 export type LogLevel = "info" | "success" | "warn" | "error";
+export type LogMetaValue = string | number | boolean;
+export type LogMeta = Record<string, LogMetaValue>;
 
 export type BackupStateName =
   | "idle"
@@ -38,6 +40,8 @@ export interface BackupLogEntry {
   message: string;
   level: LogLevel;
   timestampMs: number;
+  code?: string;
+  meta?: LogMeta;
 }
 
 export interface BackupTelemetryEvent {
@@ -57,6 +61,8 @@ export interface BackupStateEvent {
   sessionId: number;
   state: BackupStateName;
   message?: string | null;
+  messageCode?: string | null;
+  messageMeta?: LogMeta | null;
   lastError?: string | null;
 }
 

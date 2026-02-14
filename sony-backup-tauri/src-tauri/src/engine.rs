@@ -1,6 +1,7 @@
 use crate::config::{COPY_BUFFER_SIZE, SOURCE_SUBDIRS, SUPPORTED_EXTENSIONS};
 use chrono::{DateTime, Local};
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 use std::fs;
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
@@ -55,6 +56,10 @@ pub struct BackupLog {
     pub message: String,
     pub level: String,
     pub timestamp_ms: u64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub code: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub meta: Option<Value>,
 }
 
 #[derive(Debug, Clone, Copy, Deserialize, Serialize, PartialEq, Eq, Default)]
@@ -84,11 +89,18 @@ pub enum VerifyMode {
 }
 
 impl BackupLog {
-    pub fn new(message: impl Into<String>, level: impl Into<String>) -> Self {
+    pub fn with_code(
+        message: impl Into<String>,
+        level: impl Into<String>,
+        code: impl Into<String>,
+        meta: Value,
+    ) -> Self {
         Self {
             message: message.into(),
             level: level.into(),
             timestamp_ms: now_ms(),
+            code: Some(code.into()),
+            meta: Some(meta),
         }
     }
 }

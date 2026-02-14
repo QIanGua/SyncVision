@@ -83,7 +83,12 @@ export const useBackendEvents = (): void => {
         const hasCurrent = devices.some((device) => device.path === store.source);
         if (!store.source || !hasCurrent) {
           store.setSource(devices[0].path);
-          store.appendSystemLog(`Detected source: ${devices[0].label}`, "info");
+          store.appendSystemLog(
+            `Detected source: ${devices[0].label}`,
+            "info",
+            "source_detected",
+            { label: devices[0].label },
+          );
         }
       });
 
@@ -95,7 +100,12 @@ export const useBackendEvents = (): void => {
     registerListeners().catch((error: unknown) => {
       useAppStore
         .getState()
-        .appendSystemLog(`Event listener registration failed: ${String(error)}`, "error");
+        .appendSystemLog(
+          `Event listener registration failed: ${String(error)}`,
+          "error",
+          "listener_registration_failed",
+          { error: String(error) },
+        );
     });
 
     return () => {

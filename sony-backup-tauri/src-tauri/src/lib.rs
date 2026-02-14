@@ -12,6 +12,7 @@ use crate::engine::{
     ProgressUpdate, SkipPolicy, Stats, VerifyMode,
 };
 use serde::{Deserialize, Serialize};
+use serde_json::{json, Value};
 use std::collections::VecDeque;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
@@ -78,6 +79,8 @@ struct BackupStateEvent {
     session_id: u64,
     state: String,
     message: Option<String>,
+    message_code: Option<String>,
+    message_meta: Option<Value>,
     last_error: Option<String>,
 }
 
@@ -160,12 +163,16 @@ fn emit_state(
     session_id: u64,
     state: &str,
     message: Option<String>,
+    message_code: Option<String>,
+    message_meta: Option<Value>,
     last_error: Option<String>,
 ) {
     let payload = BackupStateEvent {
         session_id,
         state: state.to_string(),
         message,
+        message_code,
+        message_meta,
         last_error,
     };
     let _ = app.emit("backup-state", payload);
@@ -233,6 +240,8 @@ async fn run_backup_session(ctx: SessionContext) {
                 ctx.session_id,
                 "failed",
                 Some(message.clone()),
+                Some("scan_task_failed".to_string()),
+                Some(json!({ "error": error.to_string() })),
                 Some(message.clone()),
             );
             update_runtime_on_finish(&ctx.runtime, ctx.session_id, Some(message));
@@ -245,7 +254,12 @@ async fn run_backup_session(ctx: SessionContext) {
 
     push_log(
         &log_buffer,
-        BackupLog::new(format!("Scan complete: {} files", tasks.len()), "info"),
+        BackupLog::with_code(
+            format!("Scan complete: {} files", tasks.len()),
+            "info",
+            "scan_complete",
+            json!({ "found": tasks.len() }),
+        ),
     )
     .await;
 
@@ -284,6 +298,8 @@ async fn run_backup_session(ctx: SessionContext) {
             ctx.session_id,
             "finished",
             Some("No transferable media files found.".to_string()),
+            Some("no_transferable_media".to_string()),
+            Some(json!({})),
             None,
         );
         update_runtime_on_finish(&ctx.runtime, ctx.session_id, None);
@@ -300,7 +316,19 @@ async fn run_backup_session(ctx: SessionContext) {
             required_gb, free_gb
         );
 
-        push_log(&log_buffer, BackupLog::new(message.clone(), "error")).await;
+        push_log(
+            &log_buffer,
+            BackupLog::with_code(
+                message.clone(),
+                "error",
+                "insufficient_space",
+                json!({
+                    "requiredGb": required_gb,
+                    "freeGb": free_gb
+                }),
+            ),
+        )
+        .await;
         let (logs, dropped_logs) = drain_logs(&log_buffer).await;
 
         let _ = ctx.app.emit(
@@ -336,6 +364,11 @@ async fn run_backup_session(ctx: SessionContext) {
             ctx.session_id,
             "failed",
             Some(message.clone()),
+            Some("insufficient_space".to_string()),
+            Some(json!({
+                "requiredGb": required_gb,
+                "freeGb": free_gb
+            })),
             Some(message.clone()),
         );
         update_runtime_on_finish(&ctx.runtime, ctx.session_id, Some(message));
@@ -483,12 +516,17 @@ async fn run_backup_session(ctx: SessionContext) {
                     worker_skipped.fetch_add(1, Ordering::SeqCst);
                     push_log(
                         &worker_logs,
-                        BackupLog::new(
+                        BackupLog::with_code(
                             format!(
                                 "[W{worker_id}] Skipped {} (conflict policy)",
                                 task.file_name
                             ),
                             "warn",
+                            "worker_skipped_conflict",
+                            json!({
+                                "workerId": worker_id,
+                                "fileName": task.file_name
+                            }),
                         ),
                     )
                     .await;
@@ -509,9 +547,14 @@ async fn run_backup_session(ctx: SessionContext) {
                             worker_skipped.fetch_add(1, Ordering::SeqCst);
                             push_log(
                                 &worker_logs,
-                                BackupLog::new(
+                                BackupLog::with_code(
                                     format!("[W{worker_id}] Skipped {}", task.file_name),
                                     "warn",
+                                    "worker_skipped_existing",
+                                    json!({
+                                        "workerId": worker_id,
+                                        "fileName": task.file_name
+                                    }),
                                 ),
                             )
                             .await;
@@ -522,12 +565,18 @@ async fn run_backup_session(ctx: SessionContext) {
                             worker_errors.fetch_add(1, Ordering::SeqCst);
                             push_log(
                                 &worker_logs,
-                                BackupLog::new(
+                                BackupLog::with_code(
                                     format!(
                                         "[W{worker_id}] {} (skip check failed: {error})",
                                         task.file_name
                                     ),
                                     "error",
+                                    "worker_skip_check_failed",
+                                    json!({
+                                        "workerId": worker_id,
+                                        "fileName": task.file_name,
+                                        "error": error
+                                    }),
                                 ),
                             )
                             .await;
@@ -550,9 +599,15 @@ async fn run_backup_session(ctx: SessionContext) {
                         worker_bytes.fetch_add(size, Ordering::SeqCst);
                         push_log(
                             &worker_logs,
-                            BackupLog::new(
+                            BackupLog::with_code(
                                 format!("[W{worker_id}] {} [{status}]", task.file_name),
                                 "success",
+                                "worker_copied_verified",
+                                json!({
+                                    "workerId": worker_id,
+                                    "fileName": task.file_name,
+                                    "verify": status
+                                }),
                             ),
                         )
                         .await;
@@ -564,9 +619,15 @@ async fn run_backup_session(ctx: SessionContext) {
                         worker_errors.fetch_add(1, Ordering::SeqCst);
                         push_log(
                             &worker_logs,
-                            BackupLog::new(
+                            BackupLog::with_code(
                                 format!("[W{worker_id}] {} ({error})", task.file_name),
                                 "error",
+                                "worker_copy_failed",
+                                json!({
+                                    "workerId": worker_id,
+                                    "fileName": task.file_name,
+                                    "error": error
+                                }),
                             ),
                         )
                         .await;
@@ -604,12 +665,19 @@ async fn run_backup_session(ctx: SessionContext) {
     if ctx.stop_flag.load(Ordering::SeqCst) {
         push_log(
             &log_buffer,
-            BackupLog::new(
+            BackupLog::with_code(
                 format!(
                     "Stopped: copied {}, skipped {}, errors {}, total {}",
                     final_copied, final_skipped, final_errors, total
                 ),
                 "warn",
+                "session_stopped_summary",
+                json!({
+                    "copied": final_copied,
+                    "skipped": final_skipped,
+                    "errors": final_errors,
+                    "total": total
+                }),
             ),
         )
         .await;
@@ -623,6 +691,8 @@ async fn run_backup_session(ctx: SessionContext) {
             ctx.session_id,
             "stopped",
             Some("Backup stopped by user.".to_string()),
+            Some("session_stopped_by_user".to_string()),
+            Some(json!({})),
             None,
         );
         update_runtime_on_finish(&ctx.runtime, ctx.session_id, None);
@@ -634,7 +704,21 @@ async fn run_backup_session(ctx: SessionContext) {
         final_copied, final_skipped, final_errors, total
     );
 
-    push_log(&log_buffer, BackupLog::new(summary.clone(), "info")).await;
+    push_log(
+        &log_buffer,
+        BackupLog::with_code(
+            summary.clone(),
+            "info",
+            "session_finished_summary",
+            json!({
+                "copied": final_copied,
+                "skipped": final_skipped,
+                "errors": final_errors,
+                "total": total
+            }),
+        ),
+    )
+    .await;
 
     workers_done.store(true, Ordering::SeqCst);
     telemetry_done.store(true, Ordering::SeqCst);
@@ -657,6 +741,17 @@ async fn run_backup_session(ctx: SessionContext) {
         ctx.session_id,
         state_name,
         Some(summary),
+        if final_errors > 0 {
+            Some("session_failed_summary".to_string())
+        } else {
+            Some("session_finished_summary".to_string())
+        },
+        Some(json!({
+            "copied": final_copied,
+            "skipped": final_skipped,
+            "errors": final_errors,
+            "total": total
+        })),
         last_error.clone(),
     );
     update_runtime_on_finish(&ctx.runtime, ctx.session_id, last_error);
@@ -711,6 +806,11 @@ async fn start_backup(
             "Session {} started with {} workers",
             session_id, max_workers
         )),
+        Some("session_started".to_string()),
+        Some(json!({
+            "sessionId": session_id,
+            "maxWorkers": max_workers
+        })),
         None,
     );
 
@@ -745,6 +845,8 @@ async fn stop_backup(app: AppHandle, state: State<'_, AppState>) -> Result<(), S
         session_id,
         "stopping",
         Some("Stopping backup...".to_string()),
+        Some("session_stopping".to_string()),
+        Some(json!({})),
         None,
     );
     Ok(())
@@ -763,6 +865,8 @@ async fn pause_backup(app: AppHandle, state: State<'_, AppState>) -> Result<(), 
         session_id,
         "paused",
         Some("Backup paused".to_string()),
+        Some("session_paused".to_string()),
+        Some(json!({})),
         None,
     );
     Ok(())
@@ -781,6 +885,8 @@ async fn resume_backup(app: AppHandle, state: State<'_, AppState>) -> Result<(),
         session_id,
         "resumed",
         Some("Backup resumed".to_string()),
+        Some("session_resumed".to_string()),
+        Some(json!({})),
         None,
     );
     Ok(())
